@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="description" content="Festival Fantasy: Kingdom of Golden Harvest — Restore Nature. Awaken the Sun. Save the Harvest. A Pongal-inspired 2D fantasy adventure game." />
+    <title>Festival Fantasy: Kingdom of Golden Harvest</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231d130a' stroke='%23f5b942' stroke-width='3'/%3E%3Cpath d='M32 10l4 14 14 4-14 4-4 14-4-14-14-4 14-4z' fill='%23ffd86b'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%234de08a'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Phaser Game Canvas Mount -->
+      <div id="game-root" aria-label="Festival Fantasy Game World"></div>
+
+      <!-- Subtle screen vignette & warm festival glow -->
+      <div id="atmosphere-vignette" class="pointer-events-none"></div>
+
+      <!-- MAIN MENU OVERLAY -->
+      <section id="main-menu" class="overlay-screen hidden" aria-label="Main Menu">
+        <div class="menu-backdrop-scrim"></div>
+        <div class="menu-content">
+          <div class="menu-brand">
+            <div class="menu-emblem" aria-hidden="true">
+              <svg viewBox="0 0 120 44" fill="none">
+                <path d="M12 36 Q60 6 108 36" stroke="#f6c453" stroke-width="2" opacity="0.8"/>
+                <circle cx="60" cy="20" r="10" fill="#ffd96a"/>
+                <circle cx="60" cy="20" r="15" stroke="#f6b33d" stroke-width="1.5" stroke-dasharray="3 4"/>
+                <path d="M60 2 V9 M60 31 V38 M42 20 H49 M71 20 H78 M47 7 L52 12 M68 28 L73 33 M73 7 L68 12 M52 28 L47 33" stroke="#ffe799" stroke-width="2" stroke-linecap="round"/>
+                <path d="M24 31 C34 24, 42 28, 48 33 C40 35, 30 35, 24 31Z" fill="#50c878" opacity="0.9"/>
+                <path d="M96 31 C86 24, 78 28, 72 33 C80 35, 90 35, 96 31Z" fill="#50c878" opacity="0.9"/>
+              </svg>
+            </div>
+            <p class="menu-kicker">Festival Fantasy</p>
+            <h1 class="menu-title">Kingdom of<br /><span>Golden Harvest</span></h1>
+            <div class="menu-festival-badge">
+              <span class="badge-line"></span>
+              <span>Inspired by Pongal</span>
+              <span class="badge-line"></span>
+            </div>
+            <p class="menu-tagline">Restore Nature. Awaken the Sun. Save the Harvest.</p>
+          </div>
+
+          <nav class="menu-actions" aria-label="Primary Menu">
+            <button id="btn-play" class="btn-primary-gold" type="button">
+              <span class="btn-icon">▶</span>
+              <span>New Journey</span>
+            </button>
+            <button id="btn-continue" class="btn-menu-ornate hidden" type="button">
+              <span class="btn-icon">✦</span>
+              <span>Continue Journey</span>
+              <small id="continue-meta"></small>
+            </button>
+            <div class="menu-sub-row">
+              <button id="btn-settings" class="btn-menu-subtle" type="button">⚙ Settings</button>
+              <button id="btn-credits" class="btn-menu-subtle" type="button">☼ Credits</button>
+              <button id="btn-howto" class="btn-menu-subtle" type="button">? Controls</button>
+            </div>
+          </nav>
+
+          <div class="menu-feature-strip" aria-hidden="true">
+            <span>✿ Nature Restoration</span>
+            <span>☼ Sun Temple Puzzles</span>
+            <span>◈ Pongal Rituals</span>
+            <span>♫ Veena &amp; Flute Audio</span>
+          </div>
+        </div>
+
+        <!-- Parchment Ability Card inspired by classic illustrated fantasy -->
+        <aside class="menu-scroll-card" aria-hidden="true">
+          <div class="scroll-header">
+            <span class="scroll-leaf">❧</span>
+            <strong>Power: Nature Restoration</strong>
+          </div>
+          <p>Heal withered crops, grow living vines, redirect golden sunlight, and awaken the sacred Sun Guardian.</p>
+          <div class="scroll-keys">
+            <span><kbd>J</kbd> Life Pulse</span>
+            <span><kbd>K</kbd> Growth</span>
+            <span><kbd>L</kbd> Sun Burst</span>
+          </div>
+        </aside>
+      </section>
+
+      <!-- CINEMATIC STORY INTRO -->
+      <section id="story-overlay" class="overlay-screen hidden" aria-label="Story Introduction">
+        <div class="story-card">
+          <div class="story-progress-dots" id="story-dots"></div>
+          <div class="story-illustration" id="story-visual"></div>
+          <div class="story-text-wrap">
+            <span class="story-chapter" id="story-chapter">Chapter I</span>
+            <h2 class="story-heading" id="story-heading">The Golden Harmony</h2>
+            <p class="story-body" id="story-body"></p>
+          </div>
+          <div class="story-controls">
+            <button id="btn-story-skip" class="btn-menu-subtle" type="button">Skip Story</button>
+            <button id="btn-story-next" class="btn-primary-gold small" type="button">Next →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- IN-GAME HUD -->
+      <header id="hud" class="hidden" aria-label="Game Heads Up Display">
+        <div class="hud-left">
+          <div class="hud-portrait-frame">
+            <canvas id="aru-portrait" width="64" height="64" aria-label="Aru portrait"></canvas>
+            <span class="hud-zone-pill" id="hud-zone-name">Golden Paddy Fields</span>
+          </div>
+          <div class="hud-bars">
+            <div class="hud-hearts" id="hud-hearts" aria-label="Health"></div>
+            <div class="hud-energy-wrap" aria-label="Nature Energy">
+              <div class="hud-energy-icon">✿</div>
+              <div class="hud-energy-track">
+                <div class="hud-energy-fill" id="hud-energy-fill"></div>
+              </div>
+              <span class="hud-energy-text" id="hud-energy-text">100</span>
+            </div>
+            <div class="hud-counters">
+              <span class="hud-chip crystal" title="Harvest Crystals">◆ <b id="hud-crystals">0</b></span>
+              <span class="hud-chip restored" title="Nature Restored">❀ <b id="hud-restored">0%</b></span>
+              <span class="hud-chip ingredients" title="Pongal Ingredients">
+                <b id="hud-ing-rice" class="ing-dot" title="Rice">🌾</b>
+                <b id="hud-ing-milk" class="ing-dot" title="Milk">🥛</b>
+                <b id="hud-ing-cane" class="ing-dot" title="Sugarcane">🎋</b>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="hud-quest-card" id="hud-quest-card">
+            <span class="quest-label">CURRENT OBJECTIVE</span>
+            <p id="hud-quest-text">Restore the Golden Paddy Fields</p>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-utility-btns">
+            <button id="btn-hud-map" class="hud-icon-btn" title="World Map (M)" type="button">🗺</button>
+            <button id="btn-hud-inv" class="hud-icon-btn" title="Inventory & Quests (I)" type="button">🎒</button>
+            <button id="btn-hud-mute" class="hud-icon-btn" title="Mute Audio" type="button">🔊</button>
+            <button id="btn-hud-pause" class="hud-icon-btn" title="Pause (Esc)" type="button">⏸</button>
+          </div>
+          <div class="hud-abilities" aria-label="Abilities">
+            <button class="ability-slot" data-ability="pulse" id="slot-pulse" type="button" title="Life Pulse (J)">
+              <span class="ab-key">J</span>
+              <span class="ab-icon emerald">✿</span>
+              <span class="ab-name">Pulse</span>
+              <span class="ab-cd" id="cd-pulse"></span>
+            </button>
+            <button class="ability-slot" data-ability="growth" id="slot-growth" type="button" title="Nature Growth (K)">
+              <span class="ab-key">K</span>
+              <span class="ab-icon leaf">🌿</span>
+              <span class="ab-name">Grow</span>
+              <span class="ab-cd" id="cd-growth"></span>
+            </button>
+            <button class="ability-slot locked" data-ability="sunburst" id="slot-sunburst" type="button" title="Sunlight Burst (L)">
+              <span class="ab-key">L</span>
+              <span class="ab-icon sun">☼</span>
+              <span class="ab-name">Sunburst</span>
+              <span class="ab-cd" id="cd-sunburst"></span>
+              <span class="ab-lock" id="lock-sunburst">🔒</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- TOAST NOTIFICATION BANNER -->
+      <div id="toast-container" class="pointer-events-none" aria-live="polite"></div>
+
+      <!-- INTERACTION PROMPT -->
+      <div id="world-prompt" class="hidden pointer-events-none"></div>
+
+      <!-- BOSS HEALTH BAR -->
+      <div id="boss-hud" class="hidden" aria-label="Boss Health">
+        <div class="boss-title-row">
+          <span class="boss-name">The Withered Sun Guardian</span>
+          <span class="boss-phase-tag" id="boss-phase-tag">Phase I</span>
+        </div>
+        <div class="boss-bar-track">
+          <div class="boss-bar-fill" id="boss-bar-fill"></div>
+          <div class="boss-bar-glow"></div>
+        </div>
+      </div>
+
+      <!-- ZONE TRANSITION BANNER -->
+      <div id="zone-banner" class="hidden pointer-events-none">
+        <span id="zone-banner-sub">Zone I</span>
+        <h2 id="zone-banner-title">Golden Paddy Fields</h2>
+      </div>
+
+      <!-- DIALOGUE BOX -->
+      <section id="dialogue-box" class="hidden" aria-label="Conversation">
+        <div class="dialogue-avatar" id="dialogue-avatar"></div>
+        <div class="dialogue-content">
+          <div class="dialogue-speaker-row">
+            <strong id="dialogue-speaker">Elder Kavya</strong>
+            <span id="dialogue-role">Village Keeper</span>
+          </div>
+          <p id="dialogue-text"></p>
+        </div>
+        <button id="btn-dialogue-next" class="btn-primary-gold small" type="button">Continue ▸</button>
+      </section>
+
+      <!-- LIVING KOLAM PUZZLE MODAL -->
+      <section id="kolam-modal" class="overlay-screen hidden" aria-label="Living Kolam Puzzle">
+        <div class="parchment-modal kolam-modal-box">
+          <div class="modal-header">
+            <div>
+              <span class="modal-kicker">Sacred Rice-Flour Geometry</span>
+              <h2 id="kolam-title">Living Kolam Puzzle</h2>
+            </div>
+            <button id="btn-kolam-close" class="btn-close-round" type="button">✕</button>
+          </div>
+          <p class="kolam-instruction">Trace the glowing dots in ascending order <b>(1 → <span id="kolam-total">7</span>)</b> to awaken the harvest blessing!</p>
+          <div class="kolam-canvas-wrap">
+            <canvas id="kolam-canvas" width="420" height="320"></canvas>
+          </div>
+          <div class="modal-footer-row">
+            <span id="kolam-status" class="status-pill">Next point: 1</span>
+            <button id="btn-kolam-reset" class="btn-menu-subtle" type="button">↺ Reset Pattern</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PONGAL COOKING MINIGAME MODAL -->
+      <section id="pongal-modal" class="overlay-screen hidden" aria-label="Magical Pongal Cooking Ceremony">
+        <div class="parchment-modal pongal-modal-box">
+          <div class="modal-header">
+            <div>
+              <span class="modal-kicker">Sacred Harvest Ceremony</span>
+              <h2>Magical Pongal Pot</h2>
+            </div>
+            <button id="btn-pongal-close" class="btn-close-round" type="button">✕</button>
+          </div>
+          <p class="kolam-instruction">Tap <b>Fan the Flame</b> or press <kbd>Space</kbd> when the golden marker sits inside the sunlit zone to simmer the Pongal until it overflows!</p>
+          <div class="pongal-stage">
+            <div class="pongal-pot-visual" id="pongal-pot-visual">
+              <div class="pot-steam" id="pot-steam"></div>
+              <div class="pot-foam" id="pot-foam"></div>
+              <div class="pot-body">
+                <span class="pot-kolam-band">✦ ◈ ✦</span>
+              </div>
+              <div class="pot-flame" id="pot-flame"></div>
+            </div>
+            <div class="pongal-meter-col">
+              <label>Simmer Progress: <b id="pongal-progress-pct">0%</b></label>
+              <div class="pongal-progress-track">
+                <div class="pongal-progress-fill" id="pongal-progress-fill"></div>
+              </div>
+              <label>Flame Rhythm</label>
+              <div class="rhythm-track">
+                <div class="rhythm-sweet-spot" id="rhythm-sweet"></div>
+                <div class="rhythm-cursor" id="rhythm-cursor"></div>
+              </div>
+              <button id="btn-pongal-fan" class="btn-primary-gold small" type="button">🔥 Fan the Flame (Space)</button>
+              <p id="pongal-status" class="pongal-status">Add ingredients &amp; fan the sacred hearth!</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE MENU -->
+      <section id="pause-modal" class="overlay-screen hidden" aria-label="Pause Menu">
+        <div class="parchment-modal narrow">
+          <h2 class="modal-title-center">Paused</h2>
+          <p class="modal-sub-center">The harvest awaits your return, Aru.</p>
+          <div class="modal-btn-stack">
+            <button id="btn-pause-resume" class="btn-primary-gold" type="button">▶ Resume Journey</button>
+            <button id="btn-pause-restart" class="btn-menu-ornate" type="button">↺ Restart Checkpoint</button>
+            <button id="btn-pause-map" class="btn-menu-ornate" type="button">🗺 World Map</button>
+            <button id="btn-pause-settings" class="btn-menu-ornate" type="button">⚙ Settings</button>
+            <button id="btn-pause-menu" class="btn-menu-subtle" type="button">⌂ Return to Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- INVENTORY & QUESTS MODAL -->
+      <section id="inventory-modal" class="overlay-screen hidden" aria-label="Inventory and Quests">
+        <div class="parchment-modal wide">
+          <div class="modal-header">
+            <div>
+              <span class="modal-kicker">Guardian's Satchel</span>
+              <h2>Inventory &amp; Quests</h2>
+            </div>
+            <button id="btn-inv-close" class="btn-close-round" type="button">✕</button>
+          </div>
+          <div class="inv-tabs">
+            <button class="inv-tab active" data-tab="bag" type="button">Satchel</button>
+            <button class="inv-tab" data-tab="quests" type="button">Quests</button>
+            <button class="inv-tab" data-tab="achievements" type="button">Achievements</button>
+          </div>
+          <div id="inv-panel-bag" class="inv-panel"></div>
+          <div id="inv-panel-quests" class="inv-panel hidden"></div>
+          <div id="inv-panel-achievements" class="inv-panel hidden"></div>
+        </div>
+      </section>
+
+      <!-- WORLD MAP MODAL -->
+      <section id="map-modal" class="overlay-screen hidden" aria-label="Kingdom Map">
+        <div class="parchment-modal wide">
+          <div class="modal-header">
+            <div>
+              <span class="modal-kicker">Kingdom of Golden Harvest</span>
+              <h2>Illustrated Realm Map</h2>
+            </div>
+            <button id="btn-map-close" class="btn-close-round" type="button">✕</button>
+          </div>
+          <div id="world-map-grid" class="world-map-canvas"></div>
+          <p class="map-hint">Click any unlocked zone to fast-travel with Aru's Nature Gate.</p>
+        </div>
+      </section>
+
+      <!-- SETTINGS MODAL -->
+      <section id="settings-modal" class="overlay-screen hidden" aria-label="Settings">
+        <div class="parchment-modal narrow">
+          <div class="modal-header">
+            <h2>Settings</h2>
+            <button id="btn-settings-close" class="btn-close-round" type="button">✕</button>
+          </div>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Music Volume</span>
+              <input id="opt-music" type="range" min="0" max="1" step="0.05" value="0.45" />
+            </label>
+            <label class="setting-row">
+              <span>Sound Effects</span>
+              <input id="opt-sfx" type="range" min="0" max="1" step="0.05" value="0.7" />
+            </label>
+            <label class="setting-row toggle">
+              <span>Mute All Audio</span>
+              <input id="opt-mute" type="checkbox" />
+            </label>
+            <label class="setting-row toggle">
+              <span>Show Mobile Touch Controls</span>
+              <input id="opt-touch" type="checkbox" />
+            </label>
+          </div>
+          <div class="modal-btn-stack" style="margin-top: 16px;">
+            <button id="btn-reset-save" class="btn-danger-subtle" type="button">Delete Saved Progress</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CREDITS & CONTROLS MODAL -->
+      <section id="info-modal" class="overlay-screen hidden" aria-label="Information">
+        <div class="parchment-modal narrow">
+          <div class="modal-header">
+            <h2 id="info-modal-title">Credits</h2>
+            <button id="btn-info-close" class="btn-close-round" type="button">✕</button>
+          </div>
+          <div id="info-modal-body" class="info-body"></div>
+        </div>
+      </section>
+
+      <!-- VICTORY CELEBRATION OVERLAY -->
+      <section id="victory-overlay" class="overlay-screen hidden" aria-label="Victory Celebration">
+        <div class="victory-card">
+          <span class="menu-kicker">Pongalo Pongal!</span>
+          <h1 class="victory-title">The Harvest Is Restored!</h1>
+          <p class="victory-sub">The Sun Crystal shines brightly once more. Golden paddy sways, sacred cattle rejoice, lamps glow across every courtyard, and the kingdom sings in harmony.</p>
+          <div class="victory-stats" id="victory-stats"></div>
+          <div class="victory-achievements" id="victory-achievements"></div>
+          <div class="victory-actions">
+            <button id="btn-victory-replay" class="btn-primary-gold" type="button">↻ Play Again</button>
+            <button id="btn-victory-menu" class="btn-menu-ornate" type="button">⌂ Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- DEFEAT / RESPAWN OVERLAY -->
+      <section id="defeat-overlay" class="overlay-screen hidden" aria-label="Rest at Checkpoint">
+        <div class="parchment-modal narrow">
+          <h2 class="modal-title-center">The Wither Prevails…</h2>
+          <p class="modal-sub-center">Nature remembers your strength, Aru. Rise again at the last sacred shrine.</p>
+          <div class="modal-btn-stack">
+            <button id="btn-defeat-respawn" class="btn-primary-gold" type="button">❀ Awaken at Checkpoint</button>
+            <button id="btn-defeat-menu" class="btn-menu-subtle" type="button">⌂ Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MOBILE TOUCH CONTROLS -->
+      <div id="touch-controls" class="hidden" aria-label="Mobile Controls">
+        <div class="touch-dpad">
+          <button class="touch-btn" data-touch="left" type="button" aria-label="Move Left">◀</button>
+          <button class="touch-btn" data-touch="right" type="button" aria-label="Move Right">▶</button>
+        </div>
+        <div class="touch-actions">
+          <button class="touch-btn ab-emerald" data-touch="pulse" type="button" aria-label="Life Pulse">✿</button>
+          <button class="touch-btn ab-leaf" data-touch="growth" type="button" aria-label="Nature Growth">🌿</button>
+          <button class="touch-btn ab-sun" data-touch="sunburst" type="button" aria-label="Sunlight Burst">☼</button>
+          <button class="touch-btn ab-interact" data-touch="interact" type="button" aria-label="Interact">E</button>
+          <button class="touch-btn ab-jump" data-touch="jump" type="button" aria-label="Jump">▲</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

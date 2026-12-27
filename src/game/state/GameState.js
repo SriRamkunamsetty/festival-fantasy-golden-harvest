@@ -1,0 +1,263 @@
+import { SaveSystem } from '../systems/SaveSystem.js';
+import { ACHIEVEMENTS, ZONE_META, ZONE_ORDER } from '../constants.js';
+
+export function createFreshState() {
+  return {
+    started: false,
+    currentZone: 'golden_fields',
+    unlockedZones: ['golden_fields'],
+    checkpoint: { zone: 'golden_fields', x: 160, y: 470 },
+    hp: 6,
+    maxHp: 6,
+    energy: 100,
+    maxEnergy: 100,
+    crystals: 0,
+    totalCrystalsInRun: 0,
+    ingredients: {
+      rice: false,
+      milk: false,
+      sugarcane: false
+    },
+    relics: {
+      goldenBell: false,
+      sunShard: false,
+      riverLotus: false,
+      pongalBlessing: false
+    },
+    abilities: {
+      pulse: true,
+      growth: true,
+      sunburst: false
+    },
+    cooldowns: {
+      pulse: 0,
+      growth: 0,
+      sunburst: 0
+    },
+    restoredIds: {},
+    collectedIds: {},
+    solvedPuzzles: {
+      kolam_fields: false,
+      pongal_pot: false,
+      kolam_temple: false,
+      sun_mirrors: false,
+      water_wheels: false
+    },
+    quests: {
+      main_fields: { id: 'main_fields', title: 'Revive the Golden Paddy Fields', desc: 'Restore 3 withered paddy plots with Life Pulse (J).', progress: 0, target: 3, done: false },
+      pongal_feast: { id: 'pongal_feast', title: 'Sacred Pongal Offering', desc: 'Gather Rice, Milk & Sugarcane, then cook at the Pongal Pot (E).', progress: 0, target: 4, done: false },
+      rescue_velli: { id: 'rescue_velli', title: 'Velli the Sacred Bull', desc: 'Clear the corrupted vines trapping Velli and soothe him (E).', progress: 0, target: 1, done: false },
+      kolam_blessing: { id: 'kolam_blessing', title: 'Living Kolam Blessing', desc: 'Complete the village Kolam sequence to open the crystal cache.', progress: 0, target: 1, done: false },
+      unlock_sunburst: { id: 'unlock_sunburst', title: 'Awaken Sunlight Burst', desc: 'Reach the Sun Shrine inside Mystic Sugarcane Forest.', progress: 0, target: 1, done: false },
+      temple_crystal: { id: 'temple_crystal', title: 'Light the Sun Temple', desc: 'Rotate the golden mirrors to beam sunlight into the Sun Crystal.', progress: 0, target: 1, done: false },
+      restore_river: { id: 'restore_river', title: 'River of Harvest', desc: 'Restore both ancient water wheels to revive the river.', progress: 0, target: 2, done: false },
+      defeat_guardian: { id: 'defeat_guardian', title: 'Awaken the Sun Guardian', desc: 'Defeat The Withered Sun Guardian in the Sanctuary.', progress: 0, target: 1, done: false }
+    },
+    achievements: {},
+    defeatedEnemies: 0,
+    playTimeSec: 0,
+    victory: false
+  };
+}
+
+class GameStateManager {
+  constructor() {
+    this.listeners = new Set();
+    this.settings = SaveSystem.loadSettings();
+    this.state = createFreshState();
+    this.touchInput = {
+      left: false,
+      right: false,
+      jumpJust: false,
+      jumpHold: false,
+      pulseJust: false,
+      growthJust: false,
+      sunburstJust: false,
+      interactJust: false
+    };
+  }
+
+  subscribe(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  emit(event = 'update', detail = null) {
+    this.listeners.forEach((fn) => fn(this.state, event, detail));
+  }
+
+  resetNewGame() {
+    this.state = createFreshState();
+    this.state.started = true;
+    this.save();
+    this.emit('reset');
+  }
+
+  loadFromSave() {
+    const saved = SaveSystem.load();
+    if (!saved) return false;
+    const fresh = createFreshState();
+    this.state = {
+      ...fresh,
+      ...saved,
+      ingredients: { ...fresh.ingredients, ...(saved.ingredients || {}) },
+      relics: { ...fresh.relics, ...(saved.relics || {}) },
+      abilities: { ...fresh.abilities, ...(saved.abilities || {}) },
+      solvedPuzzles: { ...fresh.solvedPuzzles, ...(saved.solvedPuzzles || {}) },
+      restoredIds: { ...(saved.restoredIds || {}) },
+      collectedIds: { ...(saved.collectedIds || {}) },
+      achievements: { ...(saved.achievements || {}) },
+      cooldowns: { pulse: 0, growth: 0, sunburst: 0 }
+    };
+    if (saved.quests) {
+      Object.keys(fresh.quests).forEach((k) => {
+        if (saved.quests[k]) this.state.quests[k] = { ...fresh.quests[k], ...saved.quests[k] };
+      });
+    }
+    this.emit('loaded');
+    return true;
+  }
+
+  save() {
+    if (!this.state.started) return;
+    SaveSystem.save(this.state);
+  }
+
+  unlockZone(zoneId) {
+    if (!this.state.unlockedZones.includes(zoneId)) {
+      this.state.unlockedZones.push(zoneId);
+      this.save();
+      this.emit('toast', {
+        text: `Unlocked ${ZONE_META[zoneId]?.name || zoneId}!`,
+        type: 'sun'
+      });
+    }
+  }
+
+  addCrystals(amount = 1) {
+    this.state.crystals += amount;
+    this.state.totalCrystalsInRun += amount;
+    this.emit('update');
+  }
+
+  heal(amount = 1) {
+    this.state.hp = Math.min(this.state.maxHp, this.state.hp + amount);
+    this.emit('update');
+  }
+
+  damage(amount = 1) {
+    this.state.hp = Math.max(0, this.state.hp - amount);
+    this.emit('update');
+    return this.state.hp;
+  }
+
+  spendEnergy(cost) {
+    if (this.state.energy < cost) return false;
+    this.state.energy = Math.max(0, this.state.energy - cost);
+    this.emit('update');
+    return true;
+  }
+
+  regenEnergy(deltaSec) {
+    const rate = this.state.relics.pongalBlessing ? 18 : 13;
+    if (this.state.energy < this.state.maxEnergy) {
+      this.state.energy = Math.min(this.state.maxEnergy, this.state.energy + rate * deltaSec);
+      this.emit('energy');
+    }
+    let cdChanged = false;
+    for (const k of ['pulse', 'growth', 'sunburst']) {
+      if (this.state.cooldowns[k] > 0) {
+        this.state.cooldowns[k] = Math.max(0, this.state.cooldowns[k] - deltaSec);
+        cdChanged = true;
+      }
+    }
+    if (cdChanged) this.emit('cooldown');
+  }
+
+  markRestored(id) {
+    if (!this.state.restoredIds[id]) {
+      this.state.restoredIds[id] = true;
+      this.unlockAchievement('first_bloom');
+      this.emit('update');
+      return true;
+    }
+    return false;
+  }
+
+  getRestorationPercent() {
+    const count = Object.keys(this.state.restoredIds).length;
+    const solved = Object.values(this.state.solvedPuzzles).filter(Boolean).length;
+    const pct = Math.min(100, Math.round(((count + solved * 2) / 26) * 100));
+    return pct;
+  }
+
+  unlockAchievement(id) {
+    if (this.state.achievements[id]) return false;
+    this.state.achievements[id] = true;
+    const meta = ACHIEVEMENTS.find((a) => a.id === id);
+    if (meta) {
+      this.emit('toast', { text: `🏆 Achievement: ${meta.title}`, type: 'sun' });
+    }
+    this.save();
+    this.emit('update');
+    return true;
+  }
+
+  setQuestProgress(id, progress, done = null) {
+    const q = this.state.quests[id];
+    if (!q) return;
+    q.progress = Math.min(q.target, progress);
+    const shouldComplete = done === true || q.progress >= q.target;
+    if (shouldComplete && !q.done) {
+      q.done = true;
+      q.progress = q.target;
+      this.emit('toast', { text: `✦ Quest Complete: ${q.title}`, type: 'emerald' });
+      this.save();
+    }
+    this.emit('update');
+  }
+
+  getActiveObjectiveText() {
+    const z = this.state.currentZone;
+    const qs = this.state.quests;
+    if (z === 'golden_fields') {
+      if (!qs.main_fields.done) return `Restore withered crops (${qs.main_fields.progress}/${qs.main_fields.target}) with [J]`;
+      if (!qs.rescue_velli.done) return 'Clear vines & soothe Velli the Sacred Bull [E]';
+      if (!qs.pongal_feast.done) {
+        const ings = Object.values(this.state.ingredients).filter(Boolean).length;
+        if (ings < 3) return `Gather Pongal ingredients (${ings}/3) for the village pot`;
+        return 'Cook the Magical Pongal Pot at the village hearth [E]';
+      }
+      return 'Head east through the portal to Mystic Sugarcane Forest →';
+    }
+    if (z === 'sugarcane_forest') {
+      if (!this.state.abilities.sunburst) return 'Climb living vines [K] to the Sunlight Burst Shrine';
+      return 'Continue east to the Ancient Sun Temple →';
+    }
+    if (z === 'sun_temple') {
+      if (!this.state.solvedPuzzles.sun_mirrors) return 'Rotate golden mirrors [E] to align the Sunbeam';
+      return 'Take the Sun Crystal shard & proceed to River of Harvest →';
+    }
+    if (z === 'harvest_river') {
+      if (!qs.restore_river.done) return `Restore ancient water wheels (${qs.restore_river.progress}/${qs.restore_river.target})`;
+      return 'Cross the lotus river to Sun Guardian Sanctuary →';
+    }
+    return 'Defeat The Withered Sun Guardian & restore the Sun Crystal!';
+  }
+
+  updateSettings(partial) {
+    this.settings = { ...this.settings, ...partial };
+    SaveSystem.saveSettings(this.settings);
+    this.emit('settings', this.settings);
+  }
+
+  getUnlockedZoneIndex() {
+    return ZONE_ORDER.indexOf(this.state.currentZone);
+  }
+
+  notify(text, type = 'emerald') {
+    this.emit('toast', { text, type });
+  }
+}
+
+export const gameState = new GameStateManager();
