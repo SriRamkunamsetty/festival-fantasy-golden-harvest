@@ -52,6 +52,10 @@ export class GameScene extends Phaser.Scene {
     this.waterWheels = [];
     this.lamps = [];
     this.mirrors = [];
+    this.jumpPads = [];
+    this.braziers = [];
+    this.swayGrass = [];
+    this.rainDrops = [];
     this.pausedForModal = false;
     this.modalOpen = false;
     this.t = 0;
@@ -79,6 +83,9 @@ export class GameScene extends Phaser.Scene {
     this.buildShrine();
     this.buildSunPuzzle();
     this.buildWaterWheels();
+    this.buildJumpPads();
+    this.buildBraziers();
+    this.buildRain();
     this.buildCheckpoints();
     this.buildEnemies();
     this.buildPortal();
@@ -151,13 +158,14 @@ export class GameScene extends Phaser.Scene {
       g.fillStyle(this.zone.grassHighlight, 0.72);
       g.fillRect(seg.x0, GROUND_Y - 5, w, 6);
 
-      // Decorative grass tufts & small wildflowers
-      for (let tx = seg.x0 + 22; tx < seg.x1 - 22; tx += 36) {
-        g.fillStyle(this.zone.grassHighlight, 0.85);
-        g.fillTriangle(tx - 4, GROUND_Y - 4, tx + 4, GROUND_Y - 4, tx, GROUND_Y - 15);
-        if (tx % 108 < 36 && this.zone.theme === 'golden') {
+      // Decorative reactive grass tufts & swaying golden stalks
+      for (let tx = seg.x0 + 22; tx < seg.x1 - 22; tx += 34) {
+        const blade = this.add.line(tx, GROUND_Y - 3, 0, 0, Phaser.Math.Between(-3, 3), -Phaser.Math.Between(14, 24), this.zone.grassHighlight, 0.9)
+          .setOrigin(0.5, 1).setLineWidth(2.4).setDepth(7);
+        this.swayGrass.push({ blade, x: tx, phase: tx * 0.045, bend: 0 });
+        if (tx % 102 < 34 && (this.zone.theme === 'golden' || this.zone.theme === 'citadel')) {
           g.fillStyle(0xffcb3b, 0.95);
-          g.fillCircle(tx + 8, GROUND_Y - 12, 3);
+          g.fillCircle(tx + 8, GROUND_Y - 12, 3.2);
         }
       }
 
@@ -462,13 +470,14 @@ export class GameScene extends Phaser.Scene {
 
     // Receptor Sun Crystal
     this.receptorAura = this.add.circle(pz.receptor.x, pz.receptor.y, 34, 0xffd96a, 0.25).setDepth(7).setBlendMode(Phaser.BlendModes.ADD);
-    this.receptorGem = this.add.polygon(pz.receptor.x, pz.receptor.y, [0, -24, 15, 0, 0, 24, -15, 0], gameState.state.solvedPuzzles.sun_mirrors ? 0xffe47a : 0x7b6a58, 1).setDepth(8);
+    this.receptorGem = this.add.polygon(pz.receptor.x, pz.receptor.y, [0, -24, 15, 0, 0, 24, -15, 0], gameState.state.solvedPuzzles[pz.puzzleId || 'sun_mirrors'] ? 0xffe47a : 0x7b6a58, 1).setDepth(8);
     this.receptorGem.setStrokeStyle(2.5, 0xfff5d0, 0.9);
 
     // Rotating Mirrors
+    const pzKey = pz.puzzleId || 'sun_mirrors';
     const angles = [0, -Math.PI / 4, -Math.PI / 2, Math.PI / 4]; // index 0 = straight right aligned!
     this.mirrors = pz.mirrors.map((m) => {
-      const startIdx = gameState.state.solvedPuzzles.sun_mirrors ? 0 : m.angleIdx;
+      const startIdx = gameState.state.solvedPuzzles[pzKey] ? 0 : m.angleIdx;
       const cont = this.add.container(m.x, m.y).setDepth(8);
       const stand = this.add.rectangle(0, 12, 12, 24, 0x6f4a28, 1);
       const disc = this.add.graphics();
@@ -491,6 +500,10 @@ export class GameScene extends Phaser.Scene {
   drawSunBeams() {
     if (!this.beamG || !this.zone.sunPuzzle) return;
     const pz = this.zone.sunPuzzle;
+    const puzzleKey = pz.puzzleId || 'sun_mirrors';
+    const relicKey = pz.relicKey || 'sunShard';
+    const achKey = pz.achievement || 'prism_sage';
+    const questId = pz.questId || 'temple_crystal';
     const g = this.beamG;
     g.clear();
 
@@ -511,17 +524,17 @@ export class GameScene extends Phaser.Scene {
         drawRay(m2.x, m2.y, m3.x, m3.y);
         if (m3.angleIdx === 0) {
           drawRay(m3.x, m3.y, pz.receptor.x, pz.receptor.y);
-          if (!gameState.state.solvedPuzzles.sun_mirrors) {
-            gameState.state.solvedPuzzles.sun_mirrors = true;
-            gameState.state.relics.sunShard = true;
-            gameState.setQuestProgress('temple_crystal', 1, true);
-            gameState.unlockAchievement('prism_sage');
-            gameState.addCrystals(8);
+          if (!gameState.state.solvedPuzzles[puzzleKey]) {
+            gameState.state.solvedPuzzles[puzzleKey] = true;
+            gameState.state.relics[relicKey] = true;
+            gameState.setQuestProgress(questId, 1, true);
+            gameState.unlockAchievement(achKey);
+            gameState.addCrystals(10);
             this.receptorGem.setFillStyle(0xffe47a, 1);
             this.receptorAura.setAlpha(0.65);
             audio.playVictory();
-            Particles.pulseRing(this, pz.receptor.x, pz.receptor.y, 180, 0xffe47a, 6);
-            Particles.floatingText(this, pz.receptor.x, pz.receptor.y - 44, 'SUN CRYSTAL RECOVERED! +8◆', '#ffe880', 18);
+            Particles.pulseRing(this, pz.receptor.x, pz.receptor.y, 195, 0xffe47a, 7);
+            Particles.floatingText(this, pz.receptor.x, pz.receptor.y - 44, `${relicKey === 'skyCrown' ? 'SKY CROWN' : 'SUN CRYSTAL'} RECOVERED! +10◆`, '#ffe880', 18);
           }
           return;
         }
@@ -545,6 +558,75 @@ export class GameScene extends Phaser.Scene {
       }).setOrigin(0.5).setDepth(7);
       this.waterWheels.push({ id: w.id, x: w.x, y: w.y, active, ...ww, tag });
     });
+  }
+
+  buildJumpPads() {
+    (this.zone.jumpPads || []).forEach((jp) => {
+      const c = this.add.container(jp.x, jp.y).setDepth(7);
+      const aura = this.add.circle(0, 0, 28, 0x62f2c4, 0.25).setBlendMode(Phaser.BlendModes.ADD);
+      const pad = this.add.ellipse(0, 4, 52, 16, 0xff7da0, 0.95);
+      pad.setStrokeStyle(3, 0xffe69c, 1);
+      const inner = this.add.ellipse(0, 1, 26, 9, 0xffe07d, 0.95);
+      c.add([aura, pad, inner]);
+      this.tweens.add({ targets: aura, scale: 1.25, alpha: 0.42, duration: 950, yoyo: true, repeat: -1 });
+      this.jumpPads.push({ x: jp.x, y: jp.y, c, cooldown: 0 });
+    });
+  }
+
+  buildBraziers() {
+    (this.zone.braziers || []).forEach((br) => {
+      const lit = Boolean(gameState.state.restoredIds[br.id]);
+      const c = this.add.container(br.x, br.y).setDepth(6);
+      const g = this.add.graphics();
+      g.fillStyle(0x4b5c6e, 1);
+      g.fillRoundedRect(-18, -30, 36, 30, 5);
+      g.fillStyle(0xffc95c, 0.9);
+      g.fillRect(-22, -32, 44, 6);
+      c.add(g);
+      const glow = this.add.circle(0, -44, 34, 0x72efff, lit ? 0.42 : 0).setBlendMode(Phaser.BlendModes.ADD);
+      const flame = this.add.ellipse(0, -44, 16, 26, 0xa8f9ff, lit ? 1 : 0);
+      c.add([glow, flame]);
+      const tag = this.add.text(0, -76, lit ? '✓ Storm Lit' : '[E]/[J] Ignite Brazier', {
+        fontFamily: 'Nunito, sans-serif', fontSize: '12px', fontStyle: 'bold',
+        color: lit ? '#9ff9ff' : '#ffe38a', backgroundColor: 'rgba(18,24,38,0.82)', padding: { x: 6, y: 2 }
+      }).setOrigin(0.5);
+      c.add(tag);
+      this.braziers.push({ id: br.id, x: br.x, y: br.y, lit, glow, flame, tag });
+    });
+  }
+
+  igniteBrazier(br) {
+    if (br.lit) return;
+    br.lit = true;
+    br.flame.setAlpha(1);
+    br.glow.setAlpha(0.42);
+    this.tweens.add({ targets: br.flame, scaleY: 1.25, duration: 380, yoyo: true, repeat: -1 });
+    br.tag.setText('✓ Storm Lit').setColor('#9ff9ff');
+    audio.playSunBurst();
+    gameState.markRestored(br.id);
+    gameState.addCrystals(5);
+    Particles.pulseRing(this, br.x, br.y - 42, 165, 0x72efff, 5);
+    Particles.floatingText(this, br.x, br.y - 84, 'BRAZIER LIT! +5◆', '#9ff9ff', 16);
+    const count = this.braziers.filter((b) => b.lit).length;
+    gameState.setQuestProgress('ignite_monsoon', count);
+    if (count >= 2) {
+      gameState.state.solvedPuzzles.monsoon_braziers = true;
+      gameState.state.relics.stormLotus = true;
+      gameState.unlockAchievement('storm_tamer');
+      gameState.notify('⛈ Storm Lotus Relic acquired!', 'sun');
+    }
+  }
+
+  buildRain() {
+    if (!this.zone.hasRain) return;
+    for (let i = 0; i < 95; i++) {
+      const drop = this.add.line(
+        Phaser.Math.Between(0, GAME_WIDTH),
+        Phaser.Math.Between(0, GAME_HEIGHT),
+        0, 0, -5, 18, 0xbbeeff, Phaser.Math.FloatBetween(0.22, 0.5)
+      ).setScrollFactor(0).setDepth(19).setLineWidth(1.5);
+      this.rainDrops.push({ drop, speed: Phaser.Math.FloatBetween(420, 680) });
+    }
   }
 
   buildCheckpoints() {
@@ -623,10 +705,15 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    // 3. Spin Water Wheels
+    // 3. Spin Water Wheels & Ignite Storm Braziers
     this.waterWheels.forEach((w) => {
       if (!w.active && Phaser.Math.Distance.Between(this.player.x, this.player.y, w.x, w.y) < 185) {
         this.activateWaterWheel(w);
+      }
+    });
+    this.braziers.forEach((br) => {
+      if (!br.lit && Phaser.Math.Distance.Between(this.player.x, this.player.y, br.x, br.y - 25) < 185) {
+        this.igniteBrazier(br);
       }
     });
 
@@ -710,10 +797,15 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    // Rotate mirrors if hit by Sunlight Burst!
+    // Rotate mirrors or ignite braziers if hit by Sunlight Burst!
     this.mirrors.forEach((m) => {
       if (Phaser.Math.Distance.Between(this.player.x, this.player.y, m.x, m.y) < 280) {
         this.rotateMirror(m);
+      }
+    });
+    this.braziers.forEach((br) => {
+      if (!br.lit && Phaser.Math.Distance.Between(this.player.x, this.player.y, br.x, br.y - 25) < 260) {
+        this.igniteBrazier(br);
       }
     });
   }
@@ -780,10 +872,16 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Water wheels
+    // Water wheels & Storm Braziers
     for (const w of this.waterWheels) {
       if (!w.active && Phaser.Math.Distance.Between(px, py, w.x, w.y) < 120) {
         this.activateWaterWheel(w);
+        return;
+      }
+    }
+    for (const br of this.braziers) {
+      if (!br.lit && Phaser.Math.Distance.Between(px, py, br.x, br.y - 25) < 110) {
+        this.igniteBrazier(br);
         return;
       }
     }
@@ -877,6 +975,7 @@ export class GameScene extends Phaser.Scene {
     if (this.shrineObj && !gameState.state.abilities.sunburst && Phaser.Math.Distance.Between(px, py, this.shrineObj.x, this.shrineObj.y - 30) < 95) return '[E] Claim Sunlight Burst Shrine';
     for (const m of this.mirrors) if (Phaser.Math.Distance.Between(px, py, m.x, m.y) < 88) return '[E] Rotate Sun Mirror';
     for (const w of this.waterWheels) if (!w.active && Phaser.Math.Distance.Between(px, py, w.x, w.y) < 120) return '[E] / [J] Restore Water Wheel';
+    for (const br of this.braziers) if (!br.lit && Phaser.Math.Distance.Between(px, py, br.x, br.y - 25) < 110) return '[E] / [J] Ignite Storm Brazier';
     for (const ka of this.kolamAltars) if (!ka.solved && Phaser.Math.Distance.Between(px, py, ka.x, ka.y - 30) < 90) return '[E] Trace Living Kolam Puzzle';
     if (this.pongalPotObj && Phaser.Math.Distance.Between(px, py, this.pongalPotObj.x, this.pongalPotObj.y - 30) < 96) {
       return this.pongalPotObj.cooked ? '[E] Enjoy Warm Pongal (Full Heal)' : '[E] Cook Magical Pongal Pot';
@@ -955,6 +1054,41 @@ export class GameScene extends Phaser.Scene {
 
     // Update player
     this.player.update(dt, input);
+
+    // Living grass swaying in breeze & bending smoothly as Aru runs past!
+    for (const s of this.swayGrass) {
+      const dist = Math.abs(this.player.x - s.x);
+      let targetBend = Math.sin(this.t * 2.2 + s.phase) * 0.16;
+      if (dist < 42 && this.player.y > GROUND_Y - 78) {
+        targetBend += (this.player.x < s.x ? 0.55 : -0.55);
+      }
+      s.bend = Phaser.Math.Linear(s.bend, targetBend, Math.min(1, 10 * dt));
+      s.blade.rotation = s.bend;
+    }
+
+    // Slanted twilight monsoon rain animation
+    for (const r of this.rainDrops) {
+      r.drop.y += r.speed * dt;
+      r.drop.x -= r.speed * 0.22 * dt;
+      if (r.drop.y > GAME_HEIGHT + 20) {
+        r.drop.y = -20;
+        r.drop.x = Phaser.Math.Between(0, GAME_WIDTH + 180);
+      }
+    }
+
+    // Blooming Lotus Jump Pads (bouncy petal spring!)
+    for (const jp of this.jumpPads) {
+      if (jp.cooldown > 0) jp.cooldown -= dt;
+      if (jp.cooldown <= 0 && Math.abs(this.player.x - jp.x) < 34 && Math.abs((this.player.y + 28) - jp.y) < 26) {
+        jp.cooldown = 0.45;
+        this.player.body.setVelocityY(-760);
+        this.player.jumpsLeft = 1;
+        audio.playDoubleJump();
+        Particles.pulseRing(this, jp.x, jp.y, 72, 0xff94b4, 4);
+        Particles.burst(this, jp.x, jp.y, 0xffe478, 12, 145);
+        this.tweens.add({ targets: jp.c, scaleY: 0.55, scaleX: 1.25, duration: 90, yoyo: true });
+      }
+    }
 
     // Abilities & Interactions
     if (pulseJust) this.castLifePulse();

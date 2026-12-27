@@ -1,3 +1,4 @@
+import gsap from 'gsap';
 import { gameState } from '../game/state/GameState.js';
 import { SaveSystem } from '../game/systems/SaveSystem.js';
 import { audio } from '../game/systems/AudioSystem.js';
@@ -6,7 +7,8 @@ import {
   ZONE_ORDER,
   ZONE_META,
   ACHIEVEMENTS,
-  STORY_SLIDES
+  STORY_SLIDES,
+  CITY_BUILDINGS
 } from '../game/constants.js';
 
 export class UIManager {
@@ -56,6 +58,12 @@ export class UIManager {
       const el = this.$(name);
       if (el) el.classList.toggle('hidden', name !== id);
     });
+    if (id && id !== 'main-menu') {
+      const panel = this.$(id)?.querySelector('.parchment-modal, .story-card, .victory-card');
+      if (panel) {
+        gsap.fromTo(panel, { y: 24, scale: 0.94, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.34, ease: 'back.out(1.6)' });
+      }
+    }
     const scene = window.activeGameScene;
     if (scene) {
       scene.modalOpen = Boolean(id && id !== 'main-menu' && id !== 'victory-overlay');
@@ -72,11 +80,73 @@ export class UIManager {
   showMenu() {
     this.$('hud').classList.add('hidden');
     this.$('boss-hud').classList.add('hidden');
+    this.$('city-ui')?.classList.add('hidden');
     this.$('world-prompt').classList.add('hidden');
     this.$('dialogue-box').classList.add('hidden');
     this.$('touch-controls').classList.add('hidden');
     this.refreshContinueButton();
     this.showOnlyOverlay('main-menu');
+    gsap.fromTo('.menu-brand, .menu-actions', { x: -22, opacity: 0 }, { x: 0, opacity: 1, duration: 0.55, stagger: 0.1, ease: 'power3.out' });
+  }
+
+  openCityBuilder() {
+    audio.init();
+    audio.playClick();
+    this.hideAllModals();
+    this.$('hud').classList.add('hidden');
+    this.$('boss-hud').classList.add('hidden');
+    this.$('touch-controls').classList.add('hidden');
+    this.game.scene.stop('MenuScene');
+    this.game.scene.stop('GameScene');
+    this.game.scene.stop('BossScene');
+    this.game.scene.stop('VictoryScene');
+    if (gameState.state.crystals < 12 && !gameState.state.started) {
+      gameState.state.crystals = 18;
+    }
+    this.game.scene.start('CityBuilderScene');
+  }
+
+  showCityBuilder() {
+    this.hideAllModals();
+    this.$('hud').classList.add('hidden');
+    this.$('boss-hud').classList.add('hidden');
+    this.$('city-ui')?.classList.remove('hidden');
+    this.refreshCityUI();
+    gsap.fromTo('.city-dock', { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'back.out(1.4)' });
+  }
+
+  refreshCityUI() {
+    const cityScene = window.activeCityScene;
+    const stats = cityScene?.getCityStats ? cityScene.getCityStats() : { prosperity: 0, count: 0, rank: 'Harvest Hamlet' };
+    if (this.$('city-rank')) this.$('city-rank').textContent = stats.rank;
+    if (this.$('city-crystals')) this.$('city-crystals').textContent = gameState.state.crystals;
+    if (this.$('city-prosperity')) this.$('city-prosperity').textContent = stats.prosperity;
+    if (this.$('city-count')) this.$('city-count').textContent = stats.count;
+
+    const dock = this.$('city-dock');
+    if (!dock) return;
+    const selected = cityScene?.selectedBuildingId || 'hut';
+    dock.innerHTML = CITY_BUILDINGS.map((b) => {
+      const unlocked = b.unlock(gameState.state);
+      return `<button class="city-card ${unlocked ? '' : 'locked'} ${b.id === selected && unlocked ? 'selected' : ''}" data-bid="${b.id}" type="button" title="${b.desc}">
+        <span class="c-icon">${unlocked ? b.icon : '🔒'}</span>
+        <strong>${b.name}</strong>
+        <small>${unlocked ? `◆ ${b.cost} · +${b.prosperity}` : 'Relic Needed'}</small>
+      </button>`;
+    }).join('');
+    dock.querySelectorAll('.city-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const bid = btn.dataset.bid;
+        const meta = CITY_BUILDINGS.find((x) => x.id === bid);
+        if (!meta?.unlock(gameState.state)) {
+          gameState.notify(`Gather its matching offering/relic in the adventure to unlock ${meta?.name}!`, 'sun');
+          return;
+        }
+        if (window.activeCityScene) window.activeCityScene.selectedBuildingId = bid;
+        audio.playClick();
+        this.refreshCityUI();
+      });
+    });
   }
 
   showHUD(zoneId) {
@@ -155,8 +225,12 @@ export class UIManager {
     if (this.$('hud-energy-fill')) this.$('hud-energy-fill').style.width = `${pct}%`;
     if (this.$('hud-energy-text')) this.$('hud-energy-text').textContent = Math.round(s.energy);
 
-    // Counters
-    if (this.$('hud-crystals')) this.$('hud-crystals').textContent = s.crystals;
+    // Counters with subtle pop micro-animation when crystals increase
+    const cryEl = this.$('hud-crystals');
+    if (cryEl && cryEl.textContent !== String(s.crystals)) {
+      cryEl.textContent = s.crystals;
+      gsap.fromTo(cryEl.parentElement, { scale: 1.24 }, { scale: 1, duration: 0.28, ease: 'back.out(2)' });
+    }
     if (this.$('hud-restored')) this.$('hud-restored').textContent = `${gameState.getRestorationPercent()}%`;
     this.$('hud-ing-rice')?.classList.toggle('collected', Boolean(s.ingredients.rice));
     this.$('hud-ing-milk')?.classList.toggle('collected', Boolean(s.ingredients.milk));
@@ -503,7 +577,9 @@ export class UIManager {
       { icon: '🔔', name: 'Golden Bell Relic', desc: s.relics.goldenBell ? 'Gift from Velli' : 'Rescue Velli', ok: s.relics.goldenBell },
       { icon: '🍲', name: 'Pongal Blessing', desc: s.relics.pongalBlessing ? '+Faster Energy Regen' : 'Cook Pongal Pot', ok: s.relics.pongalBlessing },
       { icon: '☼', name: 'Sun Crystal Shard', desc: s.relics.sunShard ? 'Recovered in Temple' : 'Align Sun Mirrors', ok: s.relics.sunShard },
-      { icon: '🪷', name: 'River Lotus', desc: s.relics.riverLotus ? 'River Restored' : 'Restore Water Wheels', ok: s.relics.riverLotus }
+      { icon: '🪷', name: 'River Lotus', desc: s.relics.riverLotus ? 'River Restored' : 'Restore Water Wheels', ok: s.relics.riverLotus },
+      { icon: '⛈', name: 'Storm Lotus', desc: s.relics.stormLotus ? 'Monsoon Cliffs' : 'Light Storm Braziers', ok: s.relics.stormLotus },
+      { icon: '👑', name: 'Sky Crown', desc: s.relics.skyCrown ? 'Sky Citadel' : 'Align Cloud Mirrors', ok: s.relics.skyCrown }
     ];
     this.$('inv-panel-bag').innerHTML = `<div class="inv-grid">${bagItems.map((it) => `
       <div class="inv-card ${it.ok ? '' : 'dim'}">
@@ -616,6 +692,9 @@ export class UIManager {
   bindEvents() {
     this.$('btn-play')?.addEventListener('click', () => this.startStory());
     this.$('btn-continue')?.addEventListener('click', () => this.continueGame());
+    this.$('btn-city-menu')?.addEventListener('click', () => this.openCityBuilder());
+    this.$('btn-victory-city')?.addEventListener('click', () => this.openCityBuilder());
+    this.$('btn-city-exit')?.addEventListener('click', () => this.returnToMenu());
     this.$('btn-settings')?.addEventListener('click', () => { this.syncSettingsToInputs(); this.showOnlyOverlay('settings-modal'); });
     this.$('btn-credits')?.addEventListener('click', () => this.showInfo('credits'));
     this.$('btn-howto')?.addEventListener('click', () => this.showInfo('controls'));
@@ -725,9 +804,11 @@ export class UIManager {
 
   returnToMenu() {
     this.hideAllModals();
+    this.$('city-ui')?.classList.add('hidden');
     this.game.scene.stop('GameScene');
     this.game.scene.stop('BossScene');
     this.game.scene.stop('VictoryScene');
+    this.game.scene.stop('CityBuilderScene');
     this.game.scene.start('MenuScene');
   }
 

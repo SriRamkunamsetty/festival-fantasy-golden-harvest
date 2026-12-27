@@ -44,6 +44,7 @@ export const ZONES = {
       ],
       lamps: [315, 760, 1825, 2670]
     },
+    jumpPads: [{ x: 1890, y: GROUND_Y - 12 }],
     cropPatches: [
       { id: 'crop_gf_1', x: 520, y: GROUND_Y },
       { id: 'crop_gf_2', x: 1030, y: GROUND_Y },
@@ -347,6 +348,176 @@ export const ZONES = {
       { type: 'guardian', x: 2040, y: 420, patrolRange: 55 },
       { type: 'sprite', x: 2220, y: 355, patrolRange: 95 }
     ],
-    portal: { x: 2520, y: 505, targetZone: 'sun_sanctuary', label: 'Sun Guardian Sanctuary' }
+    portal: { x: 2520, y: 505, targetZone: 'monsoon_terraces', label: 'Twilight Monsoon Terraces' },
+    jumpPads: [{ x: 640, y: GROUND_Y - 12 }]
+  },
+
+  monsoon_terraces: {
+    id: 'monsoon_terraces',
+    theme: 'monsoon',
+    width: 2750,
+    spawn: { x: 140, y: 500 },
+    groundColor: 0x26293d,
+    grassColor: 0x3b8f74,
+    grassHighlight: 0x74f0c4,
+    hasRain: true,
+    hasWaterChannel: { x: 1380, w: 460 },
+    platforms: [
+      { x: 420, y: 470, w: 165, h: 24, style: 'stone' },
+      { x: 700, y: 390, w: 165, h: 24, style: 'stone' },
+      { x: 980, y: 455, w: 170, h: 24, style: 'stone' },
+      { x: 1260, y: 420, w: 145, h: 24, style: 'lotus', moving: { axis: 'y', dist: 65, speed: 1.75 } },
+      { x: 1510, y: 380, w: 150, h: 24, style: 'lotus', moving: { axis: 'x', dist: 60, speed: 1.45 } },
+      { x: 1810, y: 445, w: 175, h: 24, style: 'stone' },
+      { x: 2110, y: 375, w: 175, h: 24, style: 'stone' },
+      { x: 2410, y: 470, w: 220, h: 26, style: 'stone' }
+    ],
+    jumpPads: [
+      { x: 560, y: GROUND_Y - 12 },
+      { x: 1940, y: GROUND_Y - 12 }
+    ],
+    growthNodes: [
+      { id: 'mt_vine_1', x: 840, y: 555, targetY: 365, w: 120 },
+      { id: 'mt_vine_2', x: 2230, y: 555, targetY: 390, w: 120 }
+    ],
+    braziers: [
+      { id: 'br_1', x: 700, y: 390 - 12 },
+      { id: 'br_2', x: 2110, y: 375 - 12 }
+    ],
+    kolamAltars: [
+      { id: 'kolam_monsoon', x: 1810, y: GROUND_Y, title: 'Storm Lotus Kolam', count: 9, rewardCrystals: 10 }
+    ],
+    decor: {
+      huts: [],
+      windmills: [],
+      palms: [{ x: 230, y: GROUND_Y, h: 195, lean: 24 }],
+      sugarcane: [{ x: 460, y: GROUND_Y, h: 160, c: 4 }, { x: 2320, y: GROUND_Y, h: 170, c: 4 }],
+      pillars: [1040, 1740, 2520],
+      mushrooms: [330, 620, 910, 1890, 2180],
+      lamps: [280, 1110, 1650, 2480]
+    },
+    cropPatches: [
+      { id: 'crop_mt_1', x: 370, y: GROUND_Y },
+      { id: 'crop_mt_2', x: 2030, y: GROUND_Y }
+    ],
+    crystals: [
+      { id: 'c_mt_1', x: 420, y: 420 },
+      { id: 'c_mt_2', x: 700, y: 325 },
+      { id: 'c_mt_3', x: 840, y: 315 },
+      { id: 'c_mt_4', x: 1260, y: 320 },
+      { id: 'c_mt_5', x: 1510, y: 315 },
+      { id: 'c_mt_6', x: 1810, y: 392 },
+      { id: 'c_mt_7', x: 2110, y: 310 },
+      { id: 'c_mt_8', x: 2410, y: 418 }
+    ],
+    ingredients: [],
+    npcs: [
+      {
+        kind: 'elder',
+        name: 'Seer Nila',
+        role: 'Monsoon Keeper',
+        x: 260,
+        y: GROUND_Y,
+        badge: '⛈',
+        dialogue: [
+          'Twilight rains have drenched the ancient cliffs, dimming the two Storm Braziers above.',
+          'Use the blooming lotus jump pads to leap high, ignite both braziers with [J], [L], or [E], and earn the Storm Lotus Relic!'
+        ]
+      }
+    ],
+    checkpoints: [{ id: 'cp_mt_1', x: 1710, y: GROUND_Y }],
+    enemies: [
+      { type: 'sprite', x: 580, y: 350, patrolRange: 120 },
+      { type: 'guardian', x: 980, y: GROUND_Y - 34, patrolRange: 95 },
+      { type: 'vine', x: 1120, y: 550 },
+      { type: 'sprite', x: 1410, y: 295, patrolRange: 135 },
+      { type: 'guardian', x: 1860, y: 412, patrolRange: 55 },
+      { type: 'sprite', x: 2230, y: 325, patrolRange: 115 }
+    ],
+    portal: { x: 2610, y: GROUND_Y, targetZone: 'sky_citadel', label: 'Floating Sky Citadel' }
+  },
+
+  sky_citadel: {
+    id: 'sky_citadel',
+    theme: 'citadel',
+    width: 2700,
+    spawn: { x: 140, y: 495 },
+    groundColor: 0x5c3e26,
+    grassColor: 0xe3b149,
+    grassHighlight: 0xfff0a3,
+    hasWaterChannel: { x: 1360, w: 1200 },
+    platforms: [
+      { x: 420, y: 465, w: 165, h: 24, style: 'stone' },
+      { x: 740, y: 390, w: 175, h: 26, style: 'stone' },
+      { x: 1090, y: 390, w: 165, h: 26, style: 'stone' },
+      { x: 1440, y: 390, w: 165, h: 26, style: 'stone' },
+      { x: 1790, y: 430, w: 175, h: 24, style: 'lotus', moving: { axis: 'y', dist: 58, speed: 1.55 } },
+      { x: 2140, y: 465, w: 220, h: 26, style: 'stone' },
+      { x: 2460, y: 515, w: 260, h: 28, style: 'stone' }
+    ],
+    jumpPads: [
+      { x: 540, y: GROUND_Y - 12 },
+      { x: 2140, y: 465 - 12 }
+    ],
+    growthNodes: [
+      { id: 'sc_vine_1', x: 600, y: 555, targetY: 395, w: 120 }
+    ],
+    sunPuzzle: {
+      puzzleId: 'citadel_mirrors',
+      relicKey: 'skyCrown',
+      achievement: 'sky_ascendant',
+      questId: 'claim_sky_crown',
+      emitter: { x: 740, y: 230 },
+      mirrors: [
+        { id: 'cm1', x: 740, y: 365, angleIdx: 2 },
+        { id: 'cm2', x: 1090, y: 365, angleIdx: 3 },
+        { id: 'cm3', x: 1440, y: 365, angleIdx: 1 }
+      ],
+      receptor: { x: 1640, y: 365 }
+    },
+    decor: {
+      huts: [],
+      windmills: [{ x: 230, y: GROUND_Y, s: 0.85 }],
+      palms: [],
+      sugarcane: [],
+      pillars: [320, 740, 1090, 1440, 2140, 2520],
+      lamps: [220, 2060, 2400]
+    },
+    cropPatches: [],
+    crystals: [
+      { id: 'c_sc_1', x: 420, y: 415 },
+      { id: 'c_sc_2', x: 740, y: 295 },
+      { id: 'c_sc_3', x: 1090, y: 295 },
+      { id: 'c_sc_4', x: 1440, y: 295 },
+      { id: 'c_sc_5', x: 1790, y: 325 },
+      { id: 'c_sc_6', x: 2140, y: 350 },
+      { id: 'c_sc_7', x: 2350, y: 455 },
+      { id: 'c_sc_8', x: 2490, y: 455 }
+    ],
+    ingredients: [],
+    npcs: [
+      {
+        kind: 'elder',
+        name: 'Celestial Sage',
+        role: 'Citadel Warden',
+        x: 270,
+        y: GROUND_Y,
+        badge: '☁',
+        dialogue: [
+          'You have risen above the harvest clouds! Ahead floats the Sky Citadel.',
+          'Align the three Cloud Mirrors with [E] or Sunlight Burst [L] to claim the Sky Crown Relic, then step through the golden gate to confront The Withered Sun Guardian!'
+        ]
+      }
+    ],
+    kolamAltars: [],
+    checkpoints: [{ id: 'cp_sc_1', x: 2050, y: 465 }],
+    enemies: [
+      { type: 'sprite', x: 560, y: 320, patrolRange: 115 },
+      { type: 'sprite', x: 930, y: 310, patrolRange: 120 },
+      { type: 'guardian', x: 1090, y: 355, patrolRange: 55 },
+      { type: 'sprite', x: 1590, y: 310, patrolRange: 115 },
+      { type: 'guardian', x: 2180, y: 432, patrolRange: 65 }
+    ],
+    portal: { x: 2540, y: 515, targetZone: 'sun_sanctuary', label: 'Sun Guardian Sanctuary' }
   }
 };

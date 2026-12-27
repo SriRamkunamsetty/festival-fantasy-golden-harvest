@@ -400,6 +400,36 @@ export function buildParallaxBackground(scene, width, height, theme = 'golden') 
       temple: 0xd6963a,
       templeTrim: 0xffe38a,
       cloud: 0xffb36b
+    },
+    monsoon: {
+      skyTop: 0x141936,
+      skyMid: 0x2d4870,
+      skyLow: 0x7cb0b8,
+      sunColor: 0xdcf4ff,
+      sunX: 0.72,
+      sunY: 0.24,
+      sunR: 62,
+      hillFar: 0x233852,
+      hillMid: 0x1b3042,
+      hillNear: 0x152534,
+      temple: 0x496d8a,
+      templeTrim: 0x8be9ff,
+      cloud: 0xaad4eb
+    },
+    citadel: {
+      skyTop: 0x243b70,
+      skyMid: 0xd4854a,
+      skyLow: 0xffe8a6,
+      sunColor: 0xfff5c0,
+      sunX: 0.52,
+      sunY: 0.26,
+      sunR: 108,
+      hillFar: 0x6b5670,
+      hillMid: 0x54455e,
+      hillNear: 0x3b314a,
+      temple: 0xdba140,
+      templeTrim: 0xfff09e,
+      cloud: 0xffe4bd
     }
   };
   const p = palettes[theme] || palettes.golden;
@@ -442,18 +472,59 @@ export function buildParallaxBackground(scene, width, height, theme = 'golden') 
     );
   }
 
-  // Painted drifting clouds
+  // Painted drifting clouds (alive gently gliding across the sky!)
   const clouds = scene.add.container(0, 0).setScrollFactor(0.06).setDepth(-35);
   const cg = scene.add.graphics();
-  for (let i = 0; i < 12; i++) {
-    const cx = i * 240 + (i % 3) * 40;
-    const cy = 90 + (i % 4) * 46;
+  for (let i = 0; i < 14; i++) {
+    const cx = i * 220 + (i % 3) * 40;
+    const cy = 86 + (i % 4) * 44;
     cg.fillStyle(p.cloud, 0.42);
-    cg.fillEllipse(cx, cy, 130, 34);
+    cg.fillEllipse(cx, cy, 134, 34);
     cg.fillEllipse(cx - 42, cy + 8, 86, 26);
     cg.fillEllipse(cx + 46, cy + 6, 92, 24);
   }
   clouds.add(cg);
+  scene.tweens.add({
+    targets: clouds,
+    x: -140,
+    duration: 28000,
+    yoyo: true,
+    repeat: -1,
+    ease: 'Sine.InOut'
+  });
+
+  // Living soaring flock of distant birds gliding over the sunrise!
+  const birds = scene.add.container(-90, height * 0.22).setScrollFactor(0.08).setDepth(-34);
+  const birdDefs = [
+    { x: 0, y: 0 }, { x: -18, y: 12 }, { x: -34, y: 22 },
+    { x: 18, y: 11 }, { x: 34, y: 20 }
+  ];
+  birdDefs.forEach((bd, idx) => {
+    const b = scene.add.graphics({ x: bd.x, y: bd.y });
+    b.lineStyle(2.2, 0x3b2210, 0.65);
+    b.beginPath();
+    b.moveTo(-7, 2);
+    b.lineTo(0, -3);
+    b.lineTo(7, 2);
+    b.strokePath();
+    birds.add(b);
+    scene.tweens.add({
+      targets: b,
+      scaleY: -0.65,
+      duration: 460 + idx * 45,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut'
+    });
+  });
+  scene.tweens.add({
+    targets: birds,
+    x: width + 180,
+    y: height * 0.16,
+    duration: 22000,
+    repeat: -1,
+    ease: 'Linear'
+  });
 
   // Floating sky islands (organic rugged rock underside + lush grass cap + mini trees!)
   const islands = scene.add.graphics().setScrollFactor(0.14).setDepth(-32);

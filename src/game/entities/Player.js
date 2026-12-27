@@ -117,6 +117,7 @@ export class Player {
         this.stepTimer -= dt;
         if (this.stepTimer <= 0) {
           audio.playStep();
+          Particles.burst(this.scene, this.x - this.facing * 8, this.y + 27, 0xf2d99d, 2, 34);
           this.stepTimer = 0.27;
         }
       }

@@ -195,6 +195,8 @@ html, body {
 }
 
 .btn-primary-gold {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -210,7 +212,29 @@ html, body {
   letter-spacing: 0.06em;
   cursor: pointer;
   animation: pulseGlow 3s ease-in-out infinite;
-  transition: transform 0.16s ease, filter 0.16s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+}
+
+.btn-primary-gold::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -60%;
+  width: 40%;
+  height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 235, 0.55), transparent);
+  transform: rotate(22deg);
+  animation: buttonShimmer 4.5s ease-in-out infinite;
+}
+
+@keyframes buttonShimmer {
+  0%, 60% { left: -60%; }
+  100% { left: 130%; }
+}
+
+.btn-menu-ornate.small {
+  padding: 8px 16px;
+  font-size: 0.84rem;
 }
 
 .btn-primary-gold.small {
@@ -1445,6 +1469,113 @@ kbd {
   gap: 12px;
   flex-wrap: wrap;
 }
+
+/* ==================== HARVEST CITY BUILDER ==================== */
+#city-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 18px;
+  pointer-events: none;
+}
+
+#city-ui button { pointer-events: auto; }
+
+.city-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.city-title-pill {
+  padding: 8px 18px;
+  border-radius: 14px;
+  background: linear-gradient(170deg, rgba(42, 24, 11, 0.92), rgba(24, 13, 6, 0.94));
+  border: 1.5px solid var(--gold-bright);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+.city-title-pill .modal-kicker { color: var(--emerald); display: block; font-size: 0.65rem; }
+.city-title-pill strong { font-family: var(--font-heading); font-size: 1.15rem; color: var(--gold-bright); }
+
+.city-stats-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.city-dock-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.city-dock-hint {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #fff4d2;
+  background: rgba(24, 13, 6, 0.82);
+  padding: 3px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(246, 196, 83, 0.45);
+}
+
+.city-dock {
+  pointer-events: auto;
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  max-width: 96vw;
+  overflow-x: auto;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(42, 24, 10, 0.92), rgba(20, 11, 5, 0.94));
+  border: 2px solid rgba(246, 196, 83, 0.65);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+
+.city-card {
+  flex: 0 0 116px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(246, 196, 83, 0.45);
+  background: rgba(250, 234, 196, 0.92);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.city-card:hover:not(.locked) {
+  transform: translateY(-4px) scale(1.03);
+  border-color: var(--emerald);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+
+.city-card.selected {
+  background: linear-gradient(180deg, #fff6cf, #ffe08a);
+  border: 2.5px solid #21854a;
+  box-shadow: 0 0 16px rgba(68, 212, 125, 0.6);
+}
+
+.city-card.locked {
+  opacity: 0.45;
+  filter: grayscale(0.8);
+  cursor: not-allowed;
+}
+
+.city-card .c-icon { font-size: 1.5rem; }
+.city-card strong { font-size: 0.72rem; line-height: 1.15; color: #361c08; }
+.city-card small { font-size: 0.66rem; font-weight: 800; color: #195d34; }
 
 /* ==================== MOBILE TOUCH CONTROLS ==================== */
 #touch-controls {

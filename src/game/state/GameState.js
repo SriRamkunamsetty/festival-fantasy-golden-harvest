@@ -22,7 +22,9 @@ export function createFreshState() {
       goldenBell: false,
       sunShard: false,
       riverLotus: false,
-      pongalBlessing: false
+      pongalBlessing: false,
+      stormLotus: false,
+      skyCrown: false
     },
     abilities: {
       pulse: true,
@@ -41,8 +43,12 @@ export function createFreshState() {
       pongal_pot: false,
       kolam_temple: false,
       sun_mirrors: false,
-      water_wheels: false
+      water_wheels: false,
+      kolam_monsoon: false,
+      monsoon_braziers: false,
+      citadel_mirrors: false
     },
+    cityPlots: {}, // plotIdx -> { id: buildingId, level: 1..3 }
     quests: {
       main_fields: { id: 'main_fields', title: 'Revive the Golden Paddy Fields', desc: 'Restore 3 withered paddy plots with Life Pulse (J).', progress: 0, target: 3, done: false },
       pongal_feast: { id: 'pongal_feast', title: 'Sacred Pongal Offering', desc: 'Gather Rice, Milk & Sugarcane, then cook at the Pongal Pot (E).', progress: 0, target: 4, done: false },
@@ -51,6 +57,8 @@ export function createFreshState() {
       unlock_sunburst: { id: 'unlock_sunburst', title: 'Awaken Sunlight Burst', desc: 'Reach the Sun Shrine inside Mystic Sugarcane Forest.', progress: 0, target: 1, done: false },
       temple_crystal: { id: 'temple_crystal', title: 'Light the Sun Temple', desc: 'Rotate the golden mirrors to beam sunlight into the Sun Crystal.', progress: 0, target: 1, done: false },
       restore_river: { id: 'restore_river', title: 'River of Harvest', desc: 'Restore both ancient water wheels to revive the river.', progress: 0, target: 2, done: false },
+      ignite_monsoon: { id: 'ignite_monsoon', title: 'Twilight Storm Braziers', desc: 'Ignite both ancient braziers in Twilight Monsoon Terraces.', progress: 0, target: 2, done: false },
+      claim_sky_crown: { id: 'claim_sky_crown', title: 'Crown of the Sky Citadel', desc: 'Align the Cloud Mirrors high in the Floating Sky Citadel.', progress: 0, target: 1, done: false },
       defeat_guardian: { id: 'defeat_guardian', title: 'Awaken the Sun Guardian', desc: 'Defeat The Withered Sun Guardian in the Sanctuary.', progress: 0, target: 1, done: false }
     },
     achievements: {},
@@ -107,6 +115,7 @@ class GameStateManager {
       restoredIds: { ...(saved.restoredIds || {}) },
       collectedIds: { ...(saved.collectedIds || {}) },
       achievements: { ...(saved.achievements || {}) },
+      cityPlots: { ...(saved.cityPlots || {}) },
       cooldowns: { pulse: 0, growth: 0, sunburst: 0 }
     };
     if (saved.quests) {
@@ -187,7 +196,7 @@ class GameStateManager {
   getRestorationPercent() {
     const count = Object.keys(this.state.restoredIds).length;
     const solved = Object.values(this.state.solvedPuzzles).filter(Boolean).length;
-    const pct = Math.min(100, Math.round(((count + solved * 2) / 26) * 100));
+    const pct = Math.min(100, Math.round(((count + solved * 2) / 34) * 100));
     return pct;
   }
 
@@ -240,7 +249,15 @@ class GameStateManager {
     }
     if (z === 'harvest_river') {
       if (!qs.restore_river.done) return `Restore ancient water wheels (${qs.restore_river.progress}/${qs.restore_river.target})`;
-      return 'Cross the lotus river to Sun Guardian Sanctuary →';
+      return 'Cross the lotus river to Twilight Monsoon Terraces →';
+    }
+    if (z === 'monsoon_terraces') {
+      if (!qs.ignite_monsoon.done) return `Ignite ancient storm braziers (${qs.ignite_monsoon.progress}/${qs.ignite_monsoon.target}) with [J]/[L]`;
+      return 'Ascend east to the Floating Sky Citadel →';
+    }
+    if (z === 'sky_citadel') {
+      if (!this.state.solvedPuzzles.citadel_mirrors) return 'Align the Cloud Mirrors [E]/[L] to claim the Sky Crown';
+      return 'Enter the Sun Guardian Sanctuary →';
     }
     return 'Defeat The Withered Sun Guardian & restore the Sun Crystal!';
   }

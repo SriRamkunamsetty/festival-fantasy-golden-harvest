@@ -67,8 +67,28 @@ An articulated, animated young guardian wearing traditional cream kurta & veshti
 | **I** | **Golden Paddy Fields** | Lush sunrise village with thatched huts, spinning windmill, wooden bridge over a turquoise water channel, Elder Kavya & Farmer Velan, **3 withered crop patches**, **3 Pongal ingredients**, **Living Kolam Altar**, **Velli rescue quest**, **Magical Pongal Pot**, checkpoints, and Shadow Sprites. |
 | **II** | **Mystic Sugarcane Forest** | Giant emerald sugarcane clumps, glowing turquoise mushrooms, fireflies, **3 vine-growth climbing nodes**, Withered Guardians, Corrupted Vines, and the **Sunlight Burst Shrine**. |
 | **III** | **Ancient Sun Temple** | Carved Dravidian stone pillars, warm saffron skylights, live **3-mirror rotating light-reflection puzzle** beaming sunlight into the Sun Crystal receptor, **Solar Mandala Kolam**, and **Sun Crystal Shard**. |
-| **IV** | **River of Harvest** | Sparkling turquoise river, **moving floating lotus platforms**, **twin ancient wooden water wheels** to restore with `[E]`/`[J]`, and the **River Lotus Relic**. |
-| **V** | **Sun Guardian Sanctuary** | Dramatic sunset arena floating high in the clouds behind a towering dormant Sun Crystal. Home to the multi-phase **Withered Sun Guardian** boss battle and radiant **Pongal Festival Celebration** ending. |
+| **IV** | **River of Harvest** | Sparkling turquoise river, **moving floating lotus platforms**, **twin ancient wooden water wheels** to restore with `[E]`/`[J]`, blooming lotus jump pads, and the **River Lotus Relic**. |
+| **V** | **Twilight Monsoon Terraces** | Dramatic twilight rain atmosphere, wet stone cliffs, moving lifts, **blooming lotus jump pads**, **2 ancient Storm Braziers**, **9-point Storm Lotus Kolam**, and the **Storm Lotus Relic**. |
+| **VI** | **Floating Sky Citadel** | High-altitude cloud islands, moving sky-lifts, Nature Growth vines, **2nd rotating Cloud Mirror puzzle**, guarded stone gauntlets, and the **Sky Crown Relic**. |
+| **VII** | **Sun Guardian Sanctuary** | Dramatic sunset arena floating high in the clouds behind a towering dormant Sun Crystal. Home to the multi-phase **Withered Sun Guardian** boss battle and radiant **Pongal Festival Celebration** ending. |
+
+---
+
+## 🏛 Post-Game Mode: Build Your Harvest City
+
+After defeating **The Withered Sun Guardian** (or via **🏛 Build City** on the Main Menu), enter an interactive sunlit **Harvest City Builder** where everything you collected brings the kingdom back to life:
+
+- **Harvest Crystals (`◆`)** build & upgrade monuments (`★ → ★★★`) across **8 interactive terrace plots**.
+- **Pongal Offerings & Relics** unlock special cultural wonders:
+  - 🌾 *Golden Rice* → **Golden Granary Windmill**
+  - 🎋 *Sacred Sugarcane* → **Sugarcane Festival Arch**
+  - 🥛 *Fresh Milk* / 🔔 *Golden Bell* → **Velli Cattle Pavilion**
+  - 🍲 *Pongal Blessing* → **Eternal Pongal Courtyard**
+  - 🪷 *River Lotus* → **Turquoise Lotus Fountain**
+  - ☼ *Sun Crystal Shard* → **Golden Sun Obelisk**
+  - ⛈ *Storm Lotus* → **Monsoon Conservatory**
+  - 👑 *Sky Crown* / Victory → **Grand Sky Gopuram**
+- Watch **Prosperity** rise (*Harvest Hamlet → Harvest Village → Golden Township → Radiant Kingdom → Eternal Pongal Capital*) as villagers and Velli stroll past every monument you build! Automatically saved to `localStorage`.
 
 ---
 

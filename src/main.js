@@ -7,6 +7,7 @@ import { MenuScene } from './game/scenes/MenuScene.js';
 import { GameScene } from './game/scenes/GameScene.js';
 import { BossScene } from './game/scenes/BossScene.js';
 import { VictoryScene } from './game/scenes/VictoryScene.js';
+import { CityBuilderScene } from './game/scenes/CityBuilderScene.js';
 import { UIManager } from './ui/UIManager.js';
 
 const config = {
@@ -30,7 +31,7 @@ const config = {
     antialias: true,
     pixelArt: false
   },
-  scene: [BootScene, PreloadScene, MenuScene, GameScene, BossScene, VictoryScene]
+  scene: [BootScene, PreloadScene, MenuScene, GameScene, BossScene, VictoryScene, CityBuilderScene]
 };
 
 const game = new Phaser.Game(config);

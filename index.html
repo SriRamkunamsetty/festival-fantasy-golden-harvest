@@ -54,6 +54,7 @@
               <small id="continue-meta"></small>
             </button>
             <div class="menu-sub-row">
+              <button id="btn-city-menu" class="btn-menu-subtle" type="button">🏛 Build City</button>
               <button id="btn-settings" class="btn-menu-subtle" type="button">⚙ Settings</button>
               <button id="btn-credits" class="btn-menu-subtle" type="button">☼ Credits</button>
               <button id="btn-howto" class="btn-menu-subtle" type="button">? Controls</button>
@@ -363,9 +364,30 @@
           <div class="victory-stats" id="victory-stats"></div>
           <div class="victory-achievements" id="victory-achievements"></div>
           <div class="victory-actions">
-            <button id="btn-victory-replay" class="btn-primary-gold" type="button">↻ Play Again</button>
-            <button id="btn-victory-menu" class="btn-menu-ornate" type="button">⌂ Main Menu</button>
+            <button id="btn-victory-city" class="btn-primary-gold" type="button">🏛 Build Your Harvest City</button>
+            <button id="btn-victory-replay" class="btn-menu-ornate" type="button">↻ Play Again</button>
+            <button id="btn-victory-menu" class="btn-menu-subtle" type="button">⌂ Main Menu</button>
           </div>
+        </div>
+      </section>
+
+      <!-- HARVEST CITY BUILDER OVERLAY -->
+      <section id="city-ui" class="hidden" aria-label="Harvest City Builder">
+        <div class="city-topbar">
+          <div class="city-title-pill">
+            <span class="modal-kicker">Rebuild the Kingdom</span>
+            <strong id="city-rank">Harvest Hamlet</strong>
+          </div>
+          <div class="city-stats-row">
+            <span class="hud-chip crystal">◆ <b id="city-crystals">0</b></span>
+            <span class="hud-chip restored">✿ <b id="city-prosperity">0</b> Prosperity</span>
+            <span class="hud-chip">🏛 <b id="city-count">0</b>/8 Plots</span>
+          </div>
+          <button id="btn-city-exit" class="btn-menu-ornate small" type="button">⌂ Main Menu</button>
+        </div>
+        <div class="city-dock-wrap">
+          <p class="city-dock-hint">Select a monument below, then click any glowing golden plot to build — or click a built plot to <b>upgrade (★ → ★★★)</b>!</p>
+          <div id="city-dock" class="city-dock"></div>
         </div>
       </section>
 
