@@ -8,7 +8,13 @@ import {
   drawPalmTree,
   drawSugarcaneClump,
   drawTraditionalLamp,
-  drawWaterWheel
+  drawWaterWheel,
+  drawWaterfallAnimated,
+  drawVillageChicken,
+  drawScarecrow,
+  drawWoodenFence,
+  drawMarigoldArch,
+  drawBanyanTree
 } from '../effects/EnvironmentPainter.js';
 import { Particles, showZoneBanner } from '../effects/Particles.js';
 import { Player } from '../entities/Player.js';
@@ -56,6 +62,12 @@ export class GameScene extends Phaser.Scene {
     this.braziers = [];
     this.swayGrass = [];
     this.rainDrops = [];
+    this.enemyProjectiles = [];
+    this.hitstopTimer = 0;
+    this.shakeTrauma = 0;
+    this.waterChannelG = null;
+    this.waterChannelRestored = false;
+    this.kolamSecretPlatforms = {};
     this.pausedForModal = false;
     this.modalOpen = false;
     this.t = 0;
@@ -99,8 +111,9 @@ export class GameScene extends Phaser.Scene {
       this.physics.add.collider(this.player.bodyObj, mp.rect);
     });
 
-    // Camera smooth follow
+    // Camera smooth follow with look-ahead offset
     this.cameras.main.startFollow(this.player.bodyObj, true, 0.1, 0.12);
+    this.cameras.main.followOffset.set(-68, 22);
     this.cameras.main.fadeIn(450, 20, 11, 5);
 
     // Ambient atmosphere (dust motes, fireflies, butterflies)
@@ -173,15 +186,17 @@ export class GameScene extends Phaser.Scene {
       this.platforms.add(collider);
     });
 
-    // Shimmering turquoise water channel / river
+    // Withered -> Flowing turquoise water channel (life-pulse restorable!)
     if (ch) {
-      const wx = ch.x - ch.w / 2;
-      const wg = this.add.graphics().setDepth(3);
-      wg.fillGradientStyle(0x289bb0, 0x289bb0, 0x164e63, 0x164e63, 0.92);
-      wg.fillRect(wx, GROUND_Y + 24, ch.w, GAME_HEIGHT - GROUND_Y);
-      wg.fillStyle(0x88fff0, 0.45);
-      for (let rx = wx + 20; rx < wx + ch.w - 30; rx += 58) {
-        wg.fillRoundedRect(rx, GROUND_Y + 34 + (rx % 3) * 8, 38, 4, 2);
+      this.waterChannelInfo = ch;
+      this.waterChannelRestored = Boolean(gameState.state.restoredIds[`water_${this.zoneId}`]) || this.zoneId !== 'golden_fields';
+      this.waterChannelG = this.add.graphics().setDepth(3);
+      this.drawWaterChannel();
+      if (!this.waterChannelRestored) {
+        this.waterHint = this.add.text(ch.x, GROUND_Y + 8, '[J] Restore River Flow', {
+          fontFamily: 'Nunito, sans-serif', fontSize: '11px', fontStyle: 'bold',
+          color: '#a8f9ff', backgroundColor: 'rgba(18,28,32,0.8)', padding: { x: 6, y: 2 }
+        }).setOrigin(0.5).setDepth(7);
       }
     }
   }
@@ -255,12 +270,66 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  drawWaterChannel() {
+    if (!this.waterChannelG || !this.waterChannelInfo) return;
+    const ch = this.waterChannelInfo;
+    const wx = ch.x - ch.w / 2;
+    const wg = this.waterChannelG;
+    wg.clear();
+    if (this.waterChannelRestored) {
+      wg.fillGradientStyle(0x2ec4cc, 0x2ec4cc, 0x0f566e, 0x0f566e, 0.94);
+      wg.fillRect(wx, GROUND_Y + 22, ch.w, GAME_HEIGHT - GROUND_Y);
+      wg.fillStyle(0xa8fff4, 0.55);
+      for (let rx = wx + 18; rx < wx + ch.w - 30; rx += 56) {
+        const shift = (this.t * 48 + rx) % Math.max(40, ch.w - 40);
+        wg.fillRoundedRect(wx + shift, GROUND_Y + 32 + (rx % 3) * 10, 32, 4, 2);
+      }
+    } else {
+      wg.fillGradientStyle(0x6e665c, 0x6e665c, 0x3b3530, 0x3b3530, 0.92);
+      wg.fillRect(wx, GROUND_Y + 32, ch.w, GAME_HEIGHT - GROUND_Y);
+      wg.lineStyle(2, 0x4f4740, 0.7);
+      for (let rx = wx + 24; rx < wx + ch.w - 24; rx += 52) {
+        wg.lineBetween(rx, GROUND_Y + 36, rx + 26, GROUND_Y + 52);
+      }
+    }
+  }
+
+  spawnEnemyProjectile(x, y, vx, vy, kind = 'orb') {
+    const isShock = kind === 'shockwave';
+    const sprite = isShock
+      ? this.add.triangle(x, y, -12, 10, 0, -14, 12, 10, 0xff8b28, 0.95).setDepth(15)
+      : this.add.circle(x, y, 9, 0x581c87, 0.95).setStrokeStyle(2.5, 0xf43f5e, 1).setDepth(15);
+    this.enemyProjectiles.push({ sprite, vx, vy, life: 2.8, isShock });
+  }
+
+  triggerHitstop(duration = 0.048, trauma = 0.25) {
+    this.hitstopTimer = Math.max(this.hitstopTimer, duration);
+    this.shakeTrauma = Math.max(this.shakeTrauma, trauma);
+  }
+
   buildDecor() {
     const d = this.zone.decor || {};
     (d.huts || []).forEach((h) => drawVillageHut(this, h.x, h.y, h.s, gameState.state.solvedPuzzles.pongal_pot).setDepth(1));
     (d.windmills || []).forEach((w) => drawWindmill(this, w.x, w.y, w.s).setDepth(0));
     (d.palms || []).forEach((p) => drawPalmTree(this, p.x, p.y, p.h, p.lean).setDepth(0));
     (d.sugarcane || []).forEach((s) => drawSugarcaneClump(this, s.x, s.y, s.h, s.c, true).setDepth(3));
+    // Extra charming Pongal village life props from harvest-festival!
+    if (this.zoneId === 'golden_fields') {
+      drawWoodenFence(this, 100, GROUND_Y, 4, 0.95).setDepth(2);
+      drawScarecrow(this, 595, GROUND_Y, 0.92).setDepth(3);
+      drawVillageChicken(this, 430, GROUND_Y, 1.05).setDepth(5);
+      drawVillageChicken(this, 885, GROUND_Y, 0.92).setDepth(5);
+      drawMarigoldArch(this, 750, GROUND_Y, 1.1).setDepth(4);
+      drawWaterfallAnimated(this, 1380, 290, 52, 310).setDepth(-6);
+    } else if (this.zoneId === 'sugarcane_forest') {
+      drawBanyanTree(this, 820, GROUND_Y, 1.15).setDepth(-1);
+      drawBanyanTree(this, 1690, GROUND_Y, 1.05).setDepth(-1);
+    } else if (this.zoneId === 'harvest_river') {
+      drawWaterfallAnimated(this, 1140, 220, 62, 380).setDepth(-4);
+      drawWaterfallAnimated(this, 1890, 230, 56, 370).setDepth(-4);
+    } else if (this.zoneId === 'monsoon_terraces') {
+      drawWaterfallAnimated(this, 1380, 250, 72, 360).setDepth(-4);
+    }
     (d.pillars || []).forEach((px) => {
       const pg = this.add.graphics().setDepth(-4);
       pg.fillStyle(0x82552b, 0.85);
@@ -395,7 +464,27 @@ export class GameScene extends Phaser.Scene {
       }).setOrigin(0.5);
       c.add(tag);
       this.kolamAltars.push({ ...ka, solved, container: c, tag });
+      // Hidden Kolam-gated golden floating ledge (appears when Kolam is solved!)
+      if (ka.id === 'kolam_fields') {
+        this.spawnKolamLedge(ka.id, ka.x, GROUND_Y - 195, solved);
+      }
     });
+  }
+
+  spawnKolamLedge(id, x, y, visible = false) {
+    if (this.kolamSecretPlatforms[id]) return;
+    const gfx = this.add.graphics().setDepth(6).setVisible(visible);
+    gfx.fillStyle(0xd9982c, 1);
+    gfx.fillRoundedRect(x - 80, y - 12, 160, 24, 9);
+    gfx.fillStyle(0xfff0a3, 0.95);
+    gfx.fillRoundedRect(x - 72, y - 12, 144, 6, 3);
+    const col = this.add.rectangle(x, y, 160, 24, 0x00ff00, 0);
+    this.physics.add.existing(col, true);
+    let collider = null;
+    if (visible) {
+      collider = this.physics.add.collider(this.player.bodyObj, col);
+    }
+    this.kolamSecretPlatforms[id] = { gfx, col, collider, x, y };
   }
 
   buildPongalPot() {
@@ -717,10 +806,22 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    // 4. Damage / cleanse enemies
+    // 3b. Restore withered Zone 1 water channel
+    if (this.waterChannelInfo && !this.waterChannelRestored && Math.abs(this.player.x - this.waterChannelInfo.x) < this.waterChannelInfo.w * 0.65) {
+      this.waterChannelRestored = true;
+      gameState.markRestored(`water_${this.zoneId}`);
+      gameState.addCrystals(5);
+      this.waterHint?.destroy();
+      audio.playWaterWheel();
+      Particles.burst(this, this.waterChannelInfo.x, GROUND_Y + 18, 0x70f5e6, 20, 165);
+      Particles.floatingText(this, this.waterChannelInfo.x, GROUND_Y - 26, 'RIVER FLOW RESTORED! +5◆', '#7affea', 16);
+    }
+
+    // 4. Damage / cleanse enemies (with punchy hitstop!)
     this.enemies.forEach((e) => {
       if (e.alive && Phaser.Math.Distance.Between(this.player.x, this.player.y, e.x, e.y) < 170) {
         e.takeDamage(1, 'pulse');
+        this.triggerHitstop(0.045, 0.28);
       }
     });
   }
@@ -787,13 +888,14 @@ export class GameScene extends Phaser.Scene {
       .setDepth(21).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({ targets: beam, alpha: 0, scaleY: 0.2, duration: 360, onComplete: () => beam.destroy() });
 
-    // Damage enemies in front
+    // Damage enemies in front (with hitstop!)
     this.enemies.forEach((e) => {
       if (!e.alive) return;
       const dx = e.x - this.player.x;
       const dy = Math.abs(e.y - this.player.y);
       if (dx * dir > -20 && Math.abs(dx) < 320 && dy < 95) {
         e.takeDamage(2, 'sunburst');
+        this.triggerHitstop(0.055, 0.35);
       }
     });
 
@@ -948,6 +1050,17 @@ export class GameScene extends Phaser.Scene {
     if (altar.id === 'kolam_fields') gameState.setQuestProgress('kolam_blessing', 1, true);
     gameState.unlockAchievement('kolam_master');
     gameState.addCrystals(altar.rewardCrystals || 6);
+    // Reveal hidden golden floating ledge!
+    const secret = this.kolamSecretPlatforms[altar.id];
+    if (secret) {
+      secret.gfx.setVisible(true);
+      secret.collider = this.physics.add.collider(this.player.bodyObj, secret.col);
+      Particles.pulseRing(this, secret.x, secret.y, 120, 0xffe47a, 5);
+      Particles.floatingText(this, secret.x, secret.y - 38, 'SECRET LEDGE REVEALED!', '#fff0a3', 15);
+      const bonusAura = this.add.circle(secret.x, secret.y - 44, 18, 0xffd96a, 0.4).setDepth(8).setBlendMode(Phaser.BlendModes.ADD);
+      const bonusGem = this.add.polygon(secret.x, secret.y - 44, [0, -14, 9, 0, 0, 14, -9, 0], 0xffe47a, 1).setDepth(9);
+      this.collectibles.push({ id: `secret_${altar.id}`, x: secret.x, y: secret.y - 44, gem: bonusGem, aura: bonusAura, collected: false });
+    }
     audio.playVictory();
     Particles.pulseRing(this, altar.x, altar.y - 36, 175, 0xffe47a, 6);
     Particles.floatingText(this, altar.x, altar.y - 94, `KOLAM BLESSING! +${altar.rewardCrystals}◆`, '#ffe880', 18);
@@ -1009,6 +1122,20 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
+    // Hitstop freeze frames & trauma² screen shake!
+    if (this.shakeTrauma > 0) {
+      this.shakeTrauma = Math.max(0, this.shakeTrauma - dt * 2.1);
+      const mag = this.shakeTrauma * this.shakeTrauma * 0.012;
+      this.cameras.main.shake(60, mag);
+    }
+    if (this.hitstopTimer > 0) {
+      this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
+      return;
+    }
+
+    // Update animated flowing water channel sheen
+    if (this.waterChannelRestored) this.drawWaterChannel();
+
     gameState.state.playTimeSec += dt;
     gameState.regenEnergy(dt);
 
@@ -1052,8 +1179,33 @@ export class GameScene extends Phaser.Scene {
       }
     }
 
-    // Update player
+    // Update player & smooth camera look-ahead!
     this.player.update(dt, input);
+    const desiredOffsetX = -this.player.facing * 72;
+    this.cameras.main.followOffset.x = Phaser.Math.Linear(this.cameras.main.followOffset.x, desiredOffsetX, Math.min(1, 3.8 * dt));
+
+    // Update enemy projectiles (Shadow Sprite orbs & Withered Guardian shockwaves)
+    for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
+      const pr = this.enemyProjectiles[i];
+      pr.sprite.x += pr.vx * dt;
+      pr.sprite.y += pr.vy * dt;
+      pr.life -= dt;
+      if (Phaser.Math.Distance.Between(pr.sprite.x, pr.sprite.y, this.player.x, this.player.y) < 24) {
+        pr.sprite.destroy();
+        this.enemyProjectiles.splice(i, 1);
+        this.triggerHitstop(0.05, 0.42);
+        const res = this.player.hurt(pr.sprite.x, 1);
+        if (res === 'dead') {
+          this.modalOpen = true;
+          window.gameUI?.showDefeat();
+        }
+        continue;
+      }
+      if (pr.life <= 0) {
+        pr.sprite.destroy();
+        this.enemyProjectiles.splice(i, 1);
+      }
+    }
 
     // Living grass swaying in breeze & bending smoothly as Aru runs past!
     for (const s of this.swayGrass) {
@@ -1096,11 +1248,13 @@ export class GameScene extends Phaser.Scene {
     if (sunburstJust) this.castSunlightBurst();
     if (interactJust) this.triggerInteract();
 
-    // Update temporary grown platforms
+    // Update temporary grown platforms (with clear warning blink in final 1.8s!)
     for (let i = this.tempPlatforms.length - 1; i >= 0; i--) {
       const tp = this.tempPlatforms[i];
       tp.life -= dt;
-      if (tp.life < 1.2) tp.plat.setAlpha(Math.max(0.15, tp.life / 1.2));
+      if (tp.life < 1.8) {
+        tp.plat.setAlpha(0.35 + 0.65 * (Math.sin(this.t * 22) * 0.5 + 0.5));
+      }
       if (tp.life <= 0) {
         this.physics.world.removeCollider(tp.collider);
         tp.plat.destroy();

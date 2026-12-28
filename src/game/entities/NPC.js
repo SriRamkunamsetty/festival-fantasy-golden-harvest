@@ -33,61 +33,75 @@ export class NPC {
     const bob = Math.sin(this.time * 2.8) * 1.6;
 
     if (this.kind === 'velli') {
-      // Sacred White Pongal Cattle / Bull (Nandi-inspired, matching concept art!)
-      g.fillStyle(0x201106, 0.28);
-      g.fillEllipse(0, 2, 74, 14);
-      // Legs
-      g.fillStyle(0xefe4d0, 1);
-      g.fillRect(-26, -24, 9, 25);
-      g.fillRect(-10, -24, 9, 25);
-      g.fillRect(10, -24, 9, 25);
-      g.fillRect(22, -24, 9, 25);
-      // Hooves
-      g.fillStyle(0x755233, 1);
-      g.fillRect(-27, -3, 11, 4);
-      g.fillRect(-11, -3, 11, 4);
-      g.fillRect(9, -3, 11, 4);
-      g.fillRect(21, -3, 11, 4);
-      // Cream-white sacred body
-      g.fillStyle(0xfff6e5, 1);
-      g.fillRoundedRect(-33, -52 + bob, 66, 32, 14);
-      // Shoulder hump
-      g.fillCircle(-12, -52 + bob, 14);
-      // Ornate crimson & gold Pongal saddlecloth!
-      g.fillStyle(0xc63326, 1);
-      g.fillRoundedRect(-10, -52 + bob, 36, 23, 6);
-      g.lineStyle(2.5, 0xffd96a, 1);
-      g.strokeRoundedRect(-8, -50 + bob, 32, 19, 5);
-      g.fillStyle(0xffd96a, 1);
-      g.fillCircle(8, -40 + bob, 4);
-      // Gentle head
-      g.fillStyle(0xfff6e5, 1);
-      g.fillEllipse(-34, -46 + bob, 26, 22);
-      // Painted festive horns with golden caps!
-      g.lineStyle(5, 0xe8b544, 1);
+      // Sculpted Sacred White Pongal Cattle / Bull (Nandi-inspired, breathing + swishing tail + crimson horn tips + tilak!)
+      g.fillStyle(0x201106, 0.3);
+      g.fillEllipse(0, 2, 82, 14);
+      // Back legs (depth shaded)
+      g.fillStyle(0xdcd1be, 1);
+      g.fillRoundedRect(-26, -24, 10, 25, 4);
+      g.fillRoundedRect(12, -24, 10, 25, 4);
+      // Tail swishing gently with dark tuft
+      const tailWag = Math.sin(this.time * 3.4) * 5;
+      g.lineStyle(3.5, 0xe7dbc6, 1);
       g.beginPath();
-      g.moveTo(-36, -54 + bob);
-      g.lineTo(-42, -68 + bob);
-      g.moveTo(-26, -54 + bob);
-      g.lineTo(-22, -67 + bob);
+      g.moveTo(34, -44 + bob);
+      g.lineTo(44, -26 + tailWag);
       g.strokePath();
-      g.fillStyle(0x46d47d, 1);
-      g.fillCircle(-42, -68 + bob, 3);
-      g.fillCircle(-22, -67 + bob, 3);
-      // Brass neck bell & marigold garland
-      g.lineStyle(3, 0xff9f2e, 1);
-      g.lineBetween(-28, -37 + bob, -18, -31 + bob);
-      g.fillStyle(0xffd96a, 1);
-      g.fillCircle(-22, -29 + bob, 4.5);
-      // Kind dark eye
+      g.fillStyle(0x4b321d, 1);
+      g.fillCircle(44, -25 + tailWag, 3.8);
+      // Cream-white sacred body with soft belly highlight
+      g.fillStyle(0xfffaf0, 1);
+      g.fillEllipse(0, -39 + bob, 76, 42);
+      g.fillStyle(0xefe4cf, 0.55);
+      g.fillEllipse(0, -29 + bob, 66, 16);
+      // Sacred Nandi shoulder hump
+      g.fillStyle(0xfffaf0, 1);
+      g.fillEllipse(-14, -56 + bob, 28, 22);
+      // Front legs & hooves
+      g.fillStyle(0xefe5d3, 1);
+      g.fillRoundedRect(-12, -24, 10, 25, 4);
+      g.fillRoundedRect(22, -24, 10, 25, 4);
+      g.fillStyle(0x5c4128, 1);
+      g.fillRect(-26, -3, 10, 4);
+      g.fillRect(-12, -3, 10, 4);
+      g.fillRect(12, -3, 10, 4);
+      g.fillRect(22, -3, 10, 4);
+      // Ornate crimson & gold festival saddle drape with diamond embroidery
+      g.fillStyle(0xb91c1c, 1);
+      g.fillRoundedRect(-10, -54 + bob, 38, 26, 6);
+      g.lineStyle(2.5, 0xfbbf24, 1);
+      g.strokeRoundedRect(-8, -52 + bob, 34, 22, 5);
+      g.fillStyle(0xfde047, 1);
+      g.fillTriangle(9, -49 + bob, 17, -41 + bob, 9, -33 + bob);
+      g.fillTriangle(9, -49 + bob, 1, -41 + bob, 9, -33 + bob);
+      // Gentle head & ear
+      g.fillStyle(0xfbf5ea, 1);
+      g.fillEllipse(-35, -48 + bob, 30, 23);
+      g.fillStyle(0xe5d8c0, 1);
+      g.fillEllipse(-24, -53 + bob, 11, 7);
+      // Painted festive golden horns with crimson tips
+      g.lineStyle(5, 0xe8a320, 1);
+      g.beginPath();
+      g.moveTo(-36, -56 + bob);
+      g.lineTo(-43, -72 + bob);
+      g.moveTo(-25, -55 + bob);
+      g.lineTo(-20, -70 + bob);
+      g.strokePath();
+      g.fillStyle(0xdc2626, 1);
+      g.fillCircle(-43, -72 + bob, 2.8);
+      g.fillCircle(-20, -70 + bob, 2.8);
+      // Marigold garland & brass neck bell
+      g.lineStyle(3.5, 0xf59e0b, 1);
+      g.lineBetween(-29, -39 + bob, -18, -32 + bob);
+      g.fillStyle(0xfde047, 1);
+      g.fillCircle(-22, -30 + bob, 4.8);
+      // Kind dark eye + traditional forehead tilak + soft muzzle
       g.fillStyle(0x28170d, 1);
-      g.fillCircle(-38, -47 + bob, 2.5);
-      // Soft pink muzzle
+      g.fillCircle(-39, -49 + bob, 2.5);
+      g.fillStyle(0xdc2626, 1);
+      g.fillRect(-43, -55 + bob, 2, 5);
       g.fillStyle(0xf0b5a5, 1);
-      g.fillEllipse(-45, -42 + bob, 9, 7);
-      // Tail
-      g.lineStyle(3, 0xe8d9be, 1);
-      g.lineBetween(33, -44 + bob, 42, -28 + Math.sin(this.time * 4) * 3);
+      g.fillEllipse(-47, -44 + bob, 10, 7);
       // Trapping dark vines if trapped
       if (this.trapped) {
         g.lineStyle(5, 0x4b214d, 0.92);

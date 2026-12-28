@@ -2,49 +2,231 @@
 
 export function drawGopuram(g, cx, baseY, width, height, mainColor, trimColor, alpha = 1) {
   g.save();
-  // Base wall
+  // Soft sunlit crown aura
+  g.fillStyle(trimColor, alpha * 0.14);
+  g.fillCircle(cx, baseY - height * 0.62, width * 0.85);
+  // Base plinth wall
   g.fillStyle(mainColor, alpha);
-  g.fillRect(cx - width * 0.56, baseY - height * 0.22, width * 1.12, height * 0.22);
-  // Central arched doorway
-  g.fillStyle(0x281408, alpha * 0.85);
-  g.fillRoundedRect(cx - width * 0.14, baseY - height * 0.15, width * 0.28, height * 0.15, { tl: 14, tr: 14, bl: 0, br: 0 });
-  // Tiered Dravidian storeys
-  const tiers = 5;
+  g.fillRect(cx - width * 0.58, baseY - height * 0.22, width * 1.16, height * 0.22);
+  g.fillStyle(0x47250e, alpha * 0.35);
+  g.fillRect(cx - width * 0.58, baseY - 10, width * 1.16, 10);
+  // Central arched doorway with warm temple glow
+  g.fillStyle(0x3a1c0b, alpha * 0.9);
+  g.fillRoundedRect(cx - width * 0.15, baseY - height * 0.17, width * 0.3, height * 0.17, { tl: 16, tr: 16, bl: 0, br: 0 });
+  g.fillStyle(0xffcb47, alpha * 0.36);
+  g.fillRoundedRect(cx - width * 0.09, baseY - height * 0.13, width * 0.18, height * 0.13, { tl: 10, tr: 10, bl: 0, br: 0 });
+
+  // 6 Ornate Tiered Dravidian storeys with cylindrical highlight shading & kapota eaves
+  const tiers = 6;
   for (let i = 0; i < tiers; i++) {
     const t = i / tiers;
-    const tw = width * (1 - t * 0.52);
+    const tw = width * (1 - t * 0.56);
     const th = (height * 0.68) / tiers;
     const ty = baseY - height * 0.22 - (i + 1) * th;
     g.fillStyle(mainColor, alpha);
     g.fillRect(cx - tw * 0.5, ty, tw, th + 2);
-    // Golden cornice / horizontal relief band
-    g.fillStyle(trimColor, alpha * 0.9);
-    g.fillRect(cx - tw * 0.54, ty + th - 5, tw * 1.08, 5);
-    g.fillRect(cx - tw * 0.53, ty, tw * 1.06, 3);
+    // Cylindrical warm center highlight
+    g.fillStyle(0xffefc2, alpha * 0.2);
+    g.fillRect(cx - tw * 0.24, ty, tw * 0.48, th + 1);
+    // Flared golden cornice / overhanging kapota eave
+    g.fillStyle(trimColor, alpha * 0.95);
+    g.fillRect(cx - tw * 0.55, ty, tw * 1.1, 4);
+    g.fillStyle(0x6e3a12, alpha * 0.55);
+    g.fillRect(cx - tw * 0.53, ty + 4, tw * 1.06, 2.5);
+    g.fillStyle(trimColor, alpha * 0.8);
+    g.fillRect(cx - tw * 0.53, ty + th - 3, tw * 1.06, 3);
     // Miniature shrine niches
-    const niches = Math.max(2, 5 - i);
+    const niches = Math.max(2, 6 - i);
     for (let n = 0; n < niches; n++) {
-      const nx = cx - tw * 0.36 + (tw * 0.72 * n) / Math.max(1, niches - 1);
-      g.fillStyle(trimColor, alpha * 0.55);
-      g.fillRoundedRect(nx - 3, ty + 6, 6, th - 12, 3);
+      const nx = cx - tw * 0.38 + (tw * 0.76 * n) / Math.max(1, niches - 1);
+      g.fillStyle(0x5b2e12, alpha * 0.65);
+      g.fillRoundedRect(nx - 3.5, ty + 7, 7, Math.max(6, th - 12), { tl: 3, tr: 3, bl: 0, br: 0 });
+      g.fillStyle(trimColor, alpha * 0.8);
+      g.fillRect(nx - 4.5, ty + 6, 9, 2);
     }
   }
-  // Curved barrel roof crown (Shikhara)
+  // Curved barrel roof crown (Sala)
   const topY = baseY - height * 0.9;
   const topW = width * 0.44;
   g.fillStyle(trimColor, alpha);
-  g.fillRoundedRect(cx - topW * 0.5, topY - 14, topW, 18, 8);
-  // Golden Kalasam finials
-  for (let k = -1; k <= 1; k++) {
-    g.fillStyle(0xffe791, alpha);
-    g.fillCircle(cx + k * (topW * 0.26), topY - 19, 3.5);
-    g.fillTriangle(
-      cx + k * (topW * 0.26) - 3, topY - 19,
-      cx + k * (topW * 0.26) + 3, topY - 19,
-      cx + k * (topW * 0.26), topY - 28
-    );
+  g.fillRoundedRect(cx - topW * 0.5, topY - 16, topW, 20, { tl: 14, tr: 14, bl: 2, br: 2 });
+  // 5 Golden Kalasam finials
+  for (let k = -2; k <= 2; k++) {
+    const kx = cx + k * (topW * 0.19);
+    const ky = topY - 19 + Math.abs(k) * 1.8;
+    g.fillStyle(0xfff1a8, alpha);
+    g.fillCircle(kx, ky, k === 0 ? 4.2 : 3);
+    g.fillTriangle(kx - 2.8, ky, kx + 2.8, ky, kx, ky - (k === 0 ? 11 : 7));
   }
   g.restore();
+}
+
+export function drawWaterfallAnimated(scene, x, y, w = 48, h = 210) {
+  const c = scene.add.container(x, y);
+  const g = scene.add.graphics();
+  g.fillGradientStyle(0xe0f7ff, 0xe0f7ff, 0x2ec8e8, 0x2ec8e8, 0.88);
+  g.fillRect(-w * 0.5, 0, w, h);
+  g.fillStyle(0xffffff, 0.28);
+  g.fillRect(-w * 0.18, 0, w * 0.16, h);
+  c.add(g);
+
+  // Falling animated white foam ribbons
+  for (let i = 0; i < 5; i++) {
+    const fx = -w * 0.36 + (i * w * 0.72) / 4;
+    const ribbon = scene.add.rectangle(fx, (i * h) / 5, 4, 28, 0xffffff, 0.72);
+    c.add(ribbon);
+    scene.tweens.add({
+      targets: ribbon,
+      y: h - 14,
+      duration: 900 + i * 110,
+      repeat: -1,
+      ease: 'Linear',
+      onRepeat: () => { ribbon.y = 8; }
+    });
+  }
+
+  // Billowing mist clouds at waterfall base
+  const mist1 = scene.add.ellipse(0, h, w * 1.75, 24, 0xeefcff, 0.65);
+  const mist2 = scene.add.circle(-w * 0.45, h - 6, 15, 0xffffff, 0.52);
+  const mist3 = scene.add.circle(w * 0.45, h - 6, 15, 0xffffff, 0.52);
+  c.add([mist1, mist2, mist3]);
+  scene.tweens.add({
+    targets: [mist1, mist2, mist3],
+    scaleX: 1.15,
+    alpha: 0.45,
+    duration: 1400,
+    yoyo: true,
+    repeat: -1,
+    ease: 'Sine.InOut'
+  });
+  return c;
+}
+
+export function drawVillageChicken(scene, x, y, scale = 1) {
+  const c = scene.add.container(x, y).setScale(scale);
+  const g = scene.add.graphics();
+  g.fillStyle(0x1f1106, 0.22);
+  g.fillEllipse(0, 1, 22, 6);
+  // Legs
+  g.lineStyle(2, 0xd98a1e, 1);
+  g.lineBetween(-3, -6, -3, 0);
+  g.lineBetween(3, -6, 3, 0);
+  // Plump cream body
+  g.fillStyle(0xfff9e6, 1);
+  g.fillEllipse(0, -11, 22, 16);
+  g.fillEllipse(-8, -14, 10, 8);
+  // Head
+  g.fillCircle(9, -19, 6);
+  // Red comb
+  g.fillStyle(0xdc2626, 1);
+  g.fillCircle(8, -25, 3);
+  g.fillCircle(11, -24, 2.2);
+  // Golden beak & eye
+  g.fillStyle(0xf59e0b, 1);
+  g.fillTriangle(14, -20, 20, -18, 14, -16);
+  g.fillStyle(0x211209, 1);
+  g.fillCircle(11, -20, 1.2);
+  c.add(g);
+  scene.tweens.add({
+    targets: c,
+    y: y - 4,
+    rotation: 0.08,
+    duration: 620,
+    yoyo: true,
+    repeat: -1,
+    ease: 'Sine.InOut'
+  });
+  return c;
+}
+
+export function drawScarecrow(scene, x, y, scale = 1) {
+  const c = scene.add.container(x, y).setScale(scale);
+  const g = scene.add.graphics();
+  g.fillStyle(0x6b4226, 1);
+  g.fillRect(-4, -82, 8, 82);
+  g.fillRect(-30, -60, 60, 7);
+  // Golden straw shirt
+  g.fillStyle(0xe5a824, 1);
+  g.fillRoundedRect(-14, -64, 28, 30, 5);
+  // Rope belt
+  g.fillStyle(0x7c4a1d, 1);
+  g.fillRect(-15, -42, 30, 4);
+  // Burlap head
+  g.fillStyle(0xf2d1a0, 1);
+  g.fillCircle(0, -78, 11.5);
+  g.fillStyle(0x2b170b, 1);
+  g.fillCircle(-4, -80, 1.6);
+  g.fillCircle(4, -80, 1.6);
+  // Conical harvest hat
+  g.fillStyle(0xb45309, 1);
+  g.fillTriangle(-20, -84, 20, -84, 0, -104);
+  g.fillStyle(0xf59e0b, 1);
+  g.fillRect(-18, -86, 36, 3);
+  c.add(g);
+  scene.tweens.add({
+    targets: c,
+    rotation: 0.035,
+    duration: 2100,
+    yoyo: true,
+    repeat: -1,
+    ease: 'Sine.InOut'
+  });
+  return c;
+}
+
+export function drawWoodenFence(scene, x, y, posts = 4, scale = 1) {
+  const g = scene.add.graphics().setScale(scale);
+  g.setPosition(x, y);
+  g.fillStyle(0x6b3e1b, 1);
+  const span = (posts - 1) * 34;
+  g.fillRect(-6, -30, span + 12, 6);
+  g.fillRect(-6, -15, span + 12, 6);
+  g.fillStyle(0x4d2c12, 1);
+  for (let i = 0; i < posts; i++) {
+    g.fillRect(i * 34 - 4, -40, 8, 40);
+  }
+  return g;
+}
+
+export function drawMarigoldArch(scene, x, y, scale = 1) {
+  const c = scene.add.container(x, y).setScale(scale);
+  const g = scene.add.graphics();
+  // Twin sugarcane poles
+  g.lineStyle(8, 0x4ca94f, 1);
+  g.lineBetween(-74, 0, -70, -118);
+  g.lineBetween(74, 0, 70, -118);
+  // Curved marigold & mango leaf garland
+  g.lineStyle(3, 0x2f8a48, 1);
+  for (let i = -64; i <= 64; i += 16) {
+    const droop = 18 * (1 - Math.pow(i / 64, 2));
+    g.fillStyle(Math.abs(i) % 32 === 0 ? 0xffa621 : 0xffe04a, 1);
+    g.fillCircle(i, -112 + droop, 6.2);
+    g.fillStyle(0x3fb05d, 1);
+    g.fillTriangle(i - 4, -118 + droop, i + 4, -118 + droop, i, -104 + droop);
+  }
+  c.add(g);
+  return c;
+}
+
+export function drawBanyanTree(scene, x, y, scale = 1) {
+  const c = scene.add.container(x, y).setScale(scale);
+  const g = scene.add.graphics();
+  g.fillStyle(0x4c321c, 1);
+  g.fillRect(-18, -125, 36, 125);
+  // Iconic hanging aerial roots
+  g.lineStyle(3.5, 0x654321, 0.9);
+  for (let r = -58; r <= 58; r += 26) {
+    g.lineBetween(r, -108, r + (r > 0 ? 5 : -5), 0);
+  }
+  g.fillStyle(0x225a30, 1);
+  g.fillCircle(0, -148, 76);
+  g.fillCircle(-52, -128, 52);
+  g.fillCircle(52, -126, 54);
+  g.fillStyle(0x388e46, 0.65);
+  g.fillCircle(-12, -162, 52);
+  g.fillCircle(28, -148, 42);
+  c.add(g);
+  return c;
 }
 
 export function drawVillageHut(scene, x, y, scale = 1, lit = true) {
@@ -460,17 +642,23 @@ export function buildParallaxBackground(scene, width, height, theme = 'golden') 
     ease: 'Sine.InOut'
   });
 
-  // Sun shafts
-  const rays = scene.add.graphics().setScrollFactor(0).setDepth(-36).setBlendMode(Phaser.BlendModes.ADD);
-  for (let i = 0; i < 6; i++) {
-    const spread = -0.65 + i * 0.26;
-    rays.fillStyle(p.sunColor, 0.055);
-    rays.fillTriangle(
-      sx, sy,
-      sx + Math.sin(spread - 0.08) * 900, height,
-      sx + Math.sin(spread + 0.08) * 900, height
-    );
+  // Rotating golden sun god-rays (smooth atmospheric shimmer from harvest-festival!)
+  const rayWrap = scene.add.container(sx, sy).setScrollFactor(0).setDepth(-36);
+  const rays = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
+  for (let i = 0; i < 10; i++) {
+    const a0 = (i * Math.PI * 2) / 10 - 0.085;
+    const a1 = (i * Math.PI * 2) / 10 + 0.085;
+    rays.fillStyle(p.sunColor, i % 2 === 0 ? 0.075 : 0.04);
+    rays.fillTriangle(0, 0, Math.cos(a0) * 900, Math.sin(a0) * 900, Math.cos(a1) * 900, Math.sin(a1) * 900);
   }
+  rayWrap.add(rays);
+  scene.tweens.add({
+    targets: rayWrap,
+    angle: 360,
+    duration: 95000,
+    repeat: -1,
+    ease: 'Linear'
+  });
 
   // Painted drifting clouds (alive gently gliding across the sky!)
   const clouds = scene.add.container(0, 0).setScrollFactor(0.06).setDepth(-35);

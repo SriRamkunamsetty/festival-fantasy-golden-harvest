@@ -82,6 +82,7 @@ export class BossScene extends Phaser.Scene {
     });
 
     this.t = 0;
+    this.hitstopTimer = 0;
     this.modalOpen = false;
     this.victoryTriggered = false;
     this.tempPlatforms = [];
@@ -102,6 +103,7 @@ export class BossScene extends Phaser.Scene {
     audio.playLifePulse();
     Particles.pulseRing(this, this.player.x, this.player.y, 185, 0x4ef093, 6);
     if (Phaser.Math.Distance.Between(this.player.x, this.player.y, this.boss.x, this.boss.y - 68) < 230) {
+      this.hitstopTimer = 0.05;
       const defeated = this.boss.takeDamage(14, 'pulse');
       if (defeated) this.beginVictorySequence();
     }
@@ -141,6 +143,7 @@ export class BossScene extends Phaser.Scene {
 
     const dx = this.boss.x - this.player.x;
     if (dx * dir > -40 && Math.abs(dx) < 420 && Math.abs(this.boss.y - 68 - this.player.y) < 160) {
+      this.hitstopTimer = 0.06;
       const defeated = this.boss.takeDamage(18, 'sunburst');
       if (defeated) this.beginVictorySequence();
     }
@@ -181,6 +184,10 @@ export class BossScene extends Phaser.Scene {
       this.player.body.setVelocityX(0);
       return;
     }
+    if (this.hitstopTimer > 0) {
+      this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
+      return;
+    }
 
     gameState.state.playTimeSec += dt;
     gameState.regenEnergy(dt);
@@ -209,6 +216,9 @@ export class BossScene extends Phaser.Scene {
     for (let i = this.tempPlatforms.length - 1; i >= 0; i--) {
       const tp = this.tempPlatforms[i];
       tp.life -= dt;
+      if (tp.life < 1.8) {
+        tp.plat.setAlpha(0.35 + 0.65 * (Math.sin(this.t * 22) * 0.5 + 0.5));
+      }
       if (tp.life <= 0) {
         this.physics.world.removeCollider(tp.collider);
         tp.plat.destroy();

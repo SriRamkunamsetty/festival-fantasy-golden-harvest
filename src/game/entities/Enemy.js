@@ -13,6 +13,9 @@ export class Enemy {
     this.cleansed = false;
     this.time = Math.random() * 6;
     this.hitFlash = 0;
+    this.attackCooldown = 2.0 + Math.random() * 1.4;
+    this.telegraphTimer = 0;
+    this.telegraphKind = null;
 
     if (type === 'sprite') {
       this.hp = 2;
@@ -126,6 +129,11 @@ export class Enemy {
 
     if (this.type === 'sprite') {
       const flap = Math.sin(this.time * 12) * 8;
+      // Telegraph warning ring before firing aimed Shadow Orb!
+      if (this.telegraphTimer > 0) {
+        g.lineStyle(3, 0xff5a7a, 0.85);
+        g.strokeCircle(0, 0, 29 + Math.sin(this.time * 28) * 3);
+      }
       // Dark shadow aura
       g.fillStyle(0x281438, 0.35);
       g.fillCircle(0, 0, 24);
@@ -142,7 +150,11 @@ export class Enemy {
       g.fillCircle(5, -2, 3);
     } else if (this.type === 'guardian') {
       const bob = Math.sin(this.time * 3.5) * 3;
-      // Shield halo if shielded
+      // Shield halo if shielded + telegraph ring before shockwave
+      if (this.telegraphTimer > 0) {
+        g.lineStyle(4, 0xffa638, 0.92);
+        g.strokeCircle(0, -2, 50 + Math.sin(this.time * 26) * 3);
+      }
       if (this.shielded) {
         g.lineStyle(3, 0x9b5be8, 0.72);
         g.strokeCircle(0, -2, 42 + Math.sin(this.time * 5) * 2);
@@ -192,7 +204,6 @@ export class Enemy {
     if (this.type === 'sprite') {
       const dist = Phaser.Math.Distance.Between(this.x, this.y, player.x, player.y);
       if (dist < 220) {
-        // Gentle swoop toward Aru
         const dx = player.x - this.x;
         const dy = player.y - this.y;
         const len = Math.max(1, Math.hypot(dx, dy));
@@ -202,8 +213,34 @@ export class Enemy {
         this.container.x = this.spawnX + Math.sin(this.time * 1.4) * this.patrolRange;
         this.container.y = this.spawnY + Math.cos(this.time * 2.6) * 24;
       }
+      // Telegraphed aimed Shadow Orb attack from harvest-festival!
+      this.attackCooldown -= dt;
+      if (this.telegraphTimer > 0) {
+        this.telegraphTimer -= dt;
+        if (this.telegraphTimer <= 0 && this.scene.spawnEnemyProjectile) {
+          const dx = player.x - this.x;
+          const dy = player.y - this.y;
+          const len = Math.max(1, Math.hypot(dx, dy));
+          this.scene.spawnEnemyProjectile(this.x, this.y, (dx / len) * 245, (dy / len) * 245, 'orb');
+          this.attackCooldown = 3.2;
+        }
+      } else if (dist < 290 && this.attackCooldown <= 0) {
+        this.telegraphTimer = 0.52;
+      }
     } else if (this.type === 'guardian') {
       this.container.x = this.spawnX + Math.sin(this.time * 0.85) * this.patrolRange;
+      const dist = Math.abs(player.x - this.x);
+      this.attackCooldown -= dt;
+      if (this.telegraphTimer > 0) {
+        this.telegraphTimer -= dt;
+        if (this.telegraphTimer <= 0 && this.scene.spawnEnemyProjectile) {
+          const dir = player.x < this.x ? -1 : 1;
+          this.scene.spawnEnemyProjectile(this.x, this.y + 22, dir * 235, 0, 'shockwave');
+          this.attackCooldown = 3.6;
+        }
+      } else if (dist < 250 && this.attackCooldown <= 0) {
+        this.telegraphTimer = 0.65;
+      }
     }
     this.draw(dt);
   }

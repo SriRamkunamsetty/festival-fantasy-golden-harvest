@@ -220,10 +220,18 @@ export class UIManager {
       heartsEl.innerHTML = html;
     }
 
-    // Energy
+    // Energy + delayed trailing ghost bar (from harvest-festival!)
     const pct = Math.max(0, Math.min(100, (s.energy / s.maxEnergy) * 100));
     if (this.$('hud-energy-fill')) this.$('hud-energy-fill').style.width = `${pct}%`;
+    if (this.$('hud-energy-ghost')) this.$('hud-energy-ghost').style.width = `${pct}%`;
     if (this.$('hud-energy-text')) this.$('hud-energy-text').textContent = Math.round(s.energy);
+
+    // Low-HP crimson edge vignette pulse
+    const lowHpEl = this.$('low-hp-vignette');
+    if (lowHpEl) {
+      const playing = !this.$('hud').classList.contains('hidden');
+      lowHpEl.classList.toggle('hidden', !(playing && s.hp > 0 && s.hp <= 2));
+    }
 
     // Counters with subtle pop micro-animation when crystals increase
     const cryEl = this.$('hud-crystals');
@@ -674,13 +682,29 @@ export class UIManager {
   showVictory() {
     this.$('hud').classList.add('hidden');
     this.$('boss-hud').classList.add('hidden');
+    this.$('low-hp-vignette')?.classList.add('hidden');
     const s = gameState.state;
-    const mins = Math.max(1, Math.round(s.playTimeSec / 60));
+    const score = gameState.calculateFinalScore();
+    gameState.save();
+    const mins = Math.floor(s.playTimeSec / 60);
+    const secs = Math.floor(s.playTimeSec % 60);
+    const timeStr = `${mins}:${secs.toString().padStart(2, '0')}`;
     this.$('victory-stats').innerHTML = `
+      <div class="v-stat"><strong>${score}</strong><span>Final Score</span></div>
       <div class="v-stat"><strong>◆ ${s.totalCrystalsInRun || s.crystals}</strong><span>Crystals</span></div>
-      <div class="v-stat"><strong>${gameState.getRestorationPercent()}%</strong><span>Restored</span></div>
-      <div class="v-stat"><strong>${s.defeatedEnemies}</strong><span>Cleansed</span></div>
-      <div class="v-stat"><strong>${mins}m</strong><span>Journey</span></div>`;
+      <div class="v-stat"><strong>${gameState.getRestorationPercent()}%</strong><span>Healed</span></div>
+      <div class="v-stat"><strong>${timeStr}</strong><span>Clear Time</span></div>`;
+    const miles = [
+      { label: '🐄 Velli Befriended', ok: s.quests.rescue_velli?.done },
+      { label: '🍲 Pongal Cooked', ok: s.solvedPuzzles.pongal_pot },
+      { label: '☼ Sun Mirrors Aligned', ok: s.solvedPuzzles.sun_mirrors },
+      { label: '⛈ Storm Lotus', ok: s.relics.stormLotus },
+      { label: '👑 Sky Crown', ok: s.relics.skyCrown }
+    ];
+    const mEl = this.$('victory-milestones');
+    if (mEl) {
+      mEl.innerHTML = miles.map((m) => `<span class="milestone-chip ${m.ok ? '' : 'dim'}">${m.label}</span>`).join('');
+    }
     const unlocked = ACHIEVEMENTS.filter((a) => s.achievements[a.id]);
     this.$('victory-achievements').innerHTML = unlocked.length
       ? unlocked.map((a) => `<span class="ach-pill">🏆 ${a.title}</span>`).join('')
@@ -800,6 +824,26 @@ export class UIManager {
 
     // First click anywhere unlocks Web Audio gracefully
     window.addEventListener('pointerdown', () => audio.init(), { once: true });
+
+    // Prevent stuck keys when switching tabs or losing window focus (from harvest-festival!)
+    const clearTouch = () => {
+      const ti = gameState.touchInput;
+      ti.left = false;
+      ti.right = false;
+      ti.jumpHold = false;
+      if (window.activeGameScene?.input?.keyboard) {
+        window.activeGameScene.input.keyboard.resetKeys();
+      }
+    };
+    window.addEventListener('blur', clearTouch);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearTouch();
+    });
+
+    // Blur HUD buttons after click so Spacebar always jumps cleanly
+    document.querySelectorAll('#hud button').forEach((btn) => {
+      btn.addEventListener('click', () => btn.blur());
+    });
   }
 
   returnToMenu() {

@@ -63,6 +63,8 @@ export function createFreshState() {
     },
     achievements: {},
     defeatedEnemies: 0,
+    damageTaken: 0,
+    bestScore: 0,
     playTimeSec: 0,
     victory: false
   };
@@ -156,8 +158,26 @@ class GameStateManager {
 
   damage(amount = 1) {
     this.state.hp = Math.max(0, this.state.hp - amount);
+    this.state.damageTaken = (this.state.damageTaken || 0) + amount;
     this.emit('update');
     return this.state.hp;
+  }
+
+  calculateFinalScore() {
+    const s = this.state;
+    const restoredCount = Object.keys(s.restoredIds || {}).length;
+    const solvedCount = Object.values(s.solvedPuzzles || {}).filter(Boolean).length;
+    const base =
+      (s.totalCrystalsInRun || s.crystals) * 4 +
+      restoredCount * 45 +
+      solvedCount * 150 +
+      (s.solvedPuzzles?.pongal_pot ? 250 : 0) +
+      (s.quests?.rescue_velli?.done ? 200 : 0) +
+      (s.victory ? 600 : 0);
+    const penalty = Math.min(250, (s.damageTaken || 0) * 18);
+    const score = Math.max(0, Math.round(base - penalty));
+    if (score > (s.bestScore || 0)) s.bestScore = score;
+    return score;
   }
 
   spendEnergy(cost) {

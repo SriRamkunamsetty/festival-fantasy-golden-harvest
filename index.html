@@ -17,6 +17,8 @@
 
       <!-- Subtle screen vignette & warm festival glow -->
       <div id="atmosphere-vignette" class="pointer-events-none"></div>
+      <!-- Low-HP crimson edge vignette pulse (from harvest-festival!) -->
+      <div id="low-hp-vignette" class="pointer-events-none hidden"></div>
 
       <!-- MAIN MENU OVERLAY -->
       <section id="main-menu" class="overlay-screen hidden" aria-label="Main Menu">
@@ -113,6 +115,7 @@
             <div class="hud-energy-wrap" aria-label="Nature Energy">
               <div class="hud-energy-icon">✿</div>
               <div class="hud-energy-track">
+                <div class="hud-energy-ghost" id="hud-energy-ghost"></div>
                 <div class="hud-energy-fill" id="hud-energy-fill"></div>
               </div>
               <span class="hud-energy-text" id="hud-energy-text">100</span>
@@ -138,25 +141,25 @@
 
         <div class="hud-right">
           <div class="hud-utility-btns">
-            <button id="btn-hud-map" class="hud-icon-btn" title="World Map (M)" type="button">🗺</button>
-            <button id="btn-hud-inv" class="hud-icon-btn" title="Inventory & Quests (I)" type="button">🎒</button>
-            <button id="btn-hud-mute" class="hud-icon-btn" title="Mute Audio" type="button">🔊</button>
-            <button id="btn-hud-pause" class="hud-icon-btn" title="Pause (Esc)" type="button">⏸</button>
+            <button id="btn-hud-map" class="hud-icon-btn" tabindex="-1" title="World Map (M)" type="button">🗺</button>
+            <button id="btn-hud-inv" class="hud-icon-btn" tabindex="-1" title="Inventory & Quests (I)" type="button">🎒</button>
+            <button id="btn-hud-mute" class="hud-icon-btn" tabindex="-1" title="Mute Audio" type="button">🔊</button>
+            <button id="btn-hud-pause" class="hud-icon-btn" tabindex="-1" title="Pause (Esc)" type="button">⏸</button>
           </div>
           <div class="hud-abilities" aria-label="Abilities">
-            <button class="ability-slot" data-ability="pulse" id="slot-pulse" type="button" title="Life Pulse (J)">
+            <button class="ability-slot" data-ability="pulse" id="slot-pulse" tabindex="-1" type="button" title="Life Pulse (J)">
               <span class="ab-key">J</span>
               <span class="ab-icon emerald">✿</span>
               <span class="ab-name">Pulse</span>
               <span class="ab-cd" id="cd-pulse"></span>
             </button>
-            <button class="ability-slot" data-ability="growth" id="slot-growth" type="button" title="Nature Growth (K)">
+            <button class="ability-slot" data-ability="growth" id="slot-growth" tabindex="-1" type="button" title="Nature Growth (K)">
               <span class="ab-key">K</span>
               <span class="ab-icon leaf">🌿</span>
               <span class="ab-name">Grow</span>
               <span class="ab-cd" id="cd-growth"></span>
             </button>
-            <button class="ability-slot locked" data-ability="sunburst" id="slot-sunburst" type="button" title="Sunlight Burst (L)">
+            <button class="ability-slot locked" data-ability="sunburst" id="slot-sunburst" tabindex="-1" type="button" title="Sunlight Burst (L)">
               <span class="ab-key">L</span>
               <span class="ab-icon sun">☼</span>
               <span class="ab-name">Sunburst</span>
@@ -355,13 +358,15 @@
         </div>
       </section>
 
-      <!-- VICTORY CELEBRATION OVERLAY -->
+      <!-- VICTORY CELEBRATION OVERLAY (enhanced with Trophy Crest, Score, Clear Time & Badges!) -->
       <section id="victory-overlay" class="overlay-screen hidden" aria-label="Victory Celebration">
         <div class="victory-card">
+          <div class="victory-trophy" aria-hidden="true">🏆</div>
           <span class="menu-kicker">Pongalo Pongal!</span>
           <h1 class="victory-title">The Harvest Is Restored!</h1>
           <p class="victory-sub">The Sun Crystal shines brightly once more. Golden paddy sways, sacred cattle rejoice, lamps glow across every courtyard, and the kingdom sings in harmony.</p>
           <div class="victory-stats" id="victory-stats"></div>
+          <div class="victory-milestones" id="victory-milestones"></div>
           <div class="victory-achievements" id="victory-achievements"></div>
           <div class="victory-actions">
             <button id="btn-victory-city" class="btn-primary-gold" type="button">🏛 Build Your Harvest City</button>

@@ -22,3 +22,6 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Reference clone (not part of main app build)
+festival harvest 2nd copy/

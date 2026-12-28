@@ -6,7 +6,11 @@ import {
   drawWindmill,
   drawPalmTree,
   drawSugarcaneClump,
-  drawTraditionalLamp
+  drawTraditionalLamp,
+  drawWaterfallAnimated,
+  drawVillageChicken,
+  drawWoodenFence,
+  drawScarecrow
 } from '../effects/EnvironmentPainter.js';
 import { Particles } from '../effects/Particles.js';
 import { NPC } from '../entities/NPC.js';
@@ -38,19 +42,23 @@ export class MenuScene extends Phaser.Scene {
     ground.closePath();
     ground.fillPath();
 
-    // Swaying golden paddy rice stalks along horizon
+    // Swaying dual-layer golden paddy rice stalks along horizon with grain heads!
     this.stalks = [];
-    for (let x = 20; x < GAME_WIDTH; x += 26) {
-      const h = Phaser.Math.Between(32, 54);
-      const stalk = this.add.line(x, GAME_HEIGHT - 112, 0, 0, 4, -h, 0xf2c24b, 0.85)
-        .setOrigin(0.5, 1).setDepth(2).setLineWidth(2.4);
+    for (let x = 12; x < GAME_WIDTH; x += 22) {
+      const h = Phaser.Math.Between(34, 58);
+      const stalk = this.add.line(x, GAME_HEIGHT - 110, 0, 0, 4, -h, x % 44 === 0 ? 0xfacc15 : 0xdaa520, 0.88)
+        .setOrigin(0.5, 1).setDepth(2).setLineWidth(2.6);
       this.stalks.push({ stalk, phase: x * 0.04 });
     }
 
     // Scenic village props on the right half so left stays clean for title
+    drawWaterfallAnimated(this, 632, 290, 36, 295).setDepth(-5);
+    drawWoodenFence(this, 560, GAME_HEIGHT - 108, 3, 0.88).setDepth(3);
     drawVillageHut(this, 945, GAME_HEIGHT - 110, 0.92, true).setDepth(3);
     drawVillageHut(this, 1110, GAME_HEIGHT - 102, 0.72, true).setDepth(2);
     drawWindmill(this, 825, GAME_HEIGHT - 120, 0.78).setDepth(1);
+    drawScarecrow(this, 892, GAME_HEIGHT - 104, 0.76).setDepth(3);
+    drawVillageChicken(this, 815, GAME_HEIGHT - 96, 0.95).setDepth(5);
     drawPalmTree(this, 1210, GAME_HEIGHT - 105, 195, -24).setDepth(2);
     drawSugarcaneClump(this, 1025, GAME_HEIGHT - 92, 130, 5, true).setDepth(4);
     drawTraditionalLamp(this, 875, GAME_HEIGHT - 92, true).container.setDepth(5);

@@ -71,6 +71,19 @@ html, body {
   background: radial-gradient(circle at 50% 45%, transparent 56%, rgba(19, 9, 3, 0.42) 100%);
 }
 
+#low-hp-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  box-shadow: inset 0 0 110px rgba(220, 38, 38, 0.58);
+  animation: lowHpPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes lowHpPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.95; }
+}
+
 /* ==================== OVERLAYS ==================== */
 .overlay-screen {
   position: absolute;
@@ -564,6 +577,7 @@ kbd {
 }
 
 .hud-energy-track {
+  position: relative;
   width: 148px;
   height: 10px;
   border-radius: 999px;
@@ -572,11 +586,20 @@ kbd {
   overflow: hidden;
 }
 
+.hud-energy-ghost {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: rgba(187, 247, 208, 0.65);
+  transition: width 0.55s ease-out;
+}
+
 .hud-energy-fill {
+  position: relative;
   height: 100%;
   width: 100%;
   background: linear-gradient(90deg, #1ea35a, #54f096, #b7ffd2);
-  transition: width 0.2s ease;
+  transition: width 0.16s ease;
 }
 
 .hud-energy-text {
@@ -1445,12 +1468,57 @@ kbd {
   color: #f0dfb9;
 }
 
+.victory-trophy {
+  margin: 0 auto 8px;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.35rem;
+  background: radial-gradient(circle, #fff3a8, #eab308);
+  border: 3px solid #fff7cf;
+  box-shadow: 0 0 28px rgba(255, 217, 106, 0.72), 0 8px 20px rgba(0, 0, 0, 0.45);
+  animation: floatSlow 3s ease-in-out infinite;
+}
+
+.victory-milestones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.milestone-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 224, 130, 0.14);
+  border: 1px solid rgba(255, 224, 130, 0.35);
+}
+
+.milestone-chip.dim { opacity: 0.42; }
+
 .victory-achievements {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   margin-bottom: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary-gold,
+  .btn-primary-gold::after,
+  .menu-scroll-card,
+  .victory-trophy,
+  #low-hp-vignette {
+    animation: none !important;
+  }
 }
 
 .ach-pill {
