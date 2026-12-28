@@ -49,6 +49,8 @@ export function createFreshState() {
       citadel_mirrors: false
     },
     cityPlots: {}, // plotIdx -> { id: buildingId, level: 1..3 }
+    lastPosition: { zone: 'golden_fields', x: 150, y: 500 },
+    playHistory: [], // Temporary browser-only recent session log (max 16 entries)
     quests: {
       main_fields: { id: 'main_fields', title: 'Revive the Golden Paddy Fields', desc: 'Restore 3 withered paddy plots with Life Pulse (J).', progress: 0, target: 3, done: false },
       pongal_feast: { id: 'pongal_feast', title: 'Sacred Pongal Offering', desc: 'Gather Rice, Milk & Sugarcane, then cook at the Pongal Pot (E).', progress: 0, target: 4, done: false },
@@ -118,6 +120,8 @@ class GameStateManager {
       collectedIds: { ...(saved.collectedIds || {}) },
       achievements: { ...(saved.achievements || {}) },
       cityPlots: { ...(saved.cityPlots || {}) },
+      lastPosition: saved.lastPosition ? { ...saved.lastPosition } : { zone: saved.currentZone || 'golden_fields', x: 150, y: 500 },
+      playHistory: Array.isArray(saved.playHistory) ? saved.playHistory.slice(0, 16) : [],
       cooldowns: { pulse: 0, growth: 0, sunburst: 0 }
     };
     if (saved.quests) {
@@ -129,14 +133,36 @@ class GameStateManager {
     return true;
   }
 
-  save() {
+  save(immediate = true) {
     if (!this.state.started) return;
-    SaveSystem.save(this.state);
+    if (immediate) SaveSystem.save(this.state);
+    else SaveSystem.scheduleSave(this.state);
+  }
+
+  recordPosition(zoneId, x, y) {
+    this.state.currentZone = zoneId;
+    this.state.lastPosition = { zone: zoneId, x: Math.round(x), y: Math.round(y) };
+    this.save(false);
+  }
+
+  logHistory(message, icon = '✦') {
+    if (!Array.isArray(this.state.playHistory)) this.state.playHistory = [];
+    this.state.playHistory.unshift({
+      icon,
+      message,
+      zone: ZONE_META[this.state.currentZone]?.shortName || this.state.currentZone,
+      at: Date.now()
+    });
+    if (this.state.playHistory.length > 16) {
+      this.state.playHistory.length = 16;
+    }
+    this.save(false);
   }
 
   unlockZone(zoneId) {
     if (!this.state.unlockedZones.includes(zoneId)) {
       this.state.unlockedZones.push(zoneId);
+      this.logHistory(`Discovered ${ZONE_META[zoneId]?.name || zoneId}`, '🗺');
       this.save();
       this.emit('toast', {
         text: `Unlocked ${ZONE_META[zoneId]?.name || zoneId}!`,
@@ -148,6 +174,7 @@ class GameStateManager {
   addCrystals(amount = 1) {
     this.state.crystals += amount;
     this.state.totalCrystalsInRun += amount;
+    this.save(false);
     this.emit('update');
   }
 
@@ -189,24 +216,33 @@ class GameStateManager {
 
   regenEnergy(deltaSec) {
     const rate = this.state.relics.pongalBlessing ? 18 : 13;
+    let dirty = false;
     if (this.state.energy < this.state.maxEnergy) {
       this.state.energy = Math.min(this.state.maxEnergy, this.state.energy + rate * deltaSec);
-      this.emit('energy');
+      dirty = true;
     }
-    let cdChanged = false;
     for (const k of ['pulse', 'growth', 'sunburst']) {
       if (this.state.cooldowns[k] > 0) {
         this.state.cooldowns[k] = Math.max(0, this.state.cooldowns[k] - deltaSec);
-        cdChanged = true;
+        dirty = true;
       }
     }
-    if (cdChanged) this.emit('cooldown');
+    // Throttle continuous energy/cooldown HUD emissions to ~12 Hz for buttery FPS
+    if (dirty) {
+      this._hudAccum = (this._hudAccum || 0) + deltaSec;
+      if (this._hudAccum >= 0.085 || this.state.energy >= this.state.maxEnergy) {
+        this._hudAccum = 0;
+        this.emit('energy');
+      }
+    }
   }
 
   markRestored(id) {
     if (!this.state.restoredIds[id]) {
       this.state.restoredIds[id] = true;
+      this.logHistory(`Restored nature (${id.replace(/_/g, ' ')})`, '❀');
       this.unlockAchievement('first_bloom');
+      this.save(false);
       this.emit('update');
       return true;
     }
@@ -240,6 +276,7 @@ class GameStateManager {
     if (shouldComplete && !q.done) {
       q.done = true;
       q.progress = q.target;
+      this.logHistory(`Completed quest: ${q.title}`, '✦');
       this.emit('toast', { text: `✦ Quest Complete: ${q.title}`, type: 'emerald' });
       this.save();
     }

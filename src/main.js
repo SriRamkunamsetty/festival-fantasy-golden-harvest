@@ -29,7 +29,8 @@ const config = {
   },
   render: {
     antialias: true,
-    pixelArt: false
+    pixelArt: false,
+    powerPreference: 'high-performance'
   },
   scene: [BootScene, PreloadScene, MenuScene, GameScene, BossScene, VictoryScene, CityBuilderScene]
 };

@@ -9,6 +9,9 @@ export function createDefaultSettings() {
   };
 }
 
+let pendingTimer = null;
+let pendingPayload = null;
+
 export class SaveSystem {
   static load() {
     try {
@@ -23,11 +26,16 @@ export class SaveSystem {
   }
 
   static save(payload) {
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
+    pendingPayload = null;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         ...payload,
         savedAt: Date.now(),
-        version: 1
+        version: 2
       }));
       return true;
     } catch {
@@ -35,7 +43,42 @@ export class SaveSystem {
     }
   }
 
+  // Coalesced non-blocking save so frequent pickups/movement never hitch FPS
+  static scheduleSave(payload, delayMs = 650) {
+    pendingPayload = payload;
+    if (pendingTimer) return;
+    pendingTimer = setTimeout(() => {
+      const data = pendingPayload;
+      pendingTimer = null;
+      pendingPayload = null;
+      if (data) SaveSystem.save(data);
+    }, delayMs);
+  }
+
+  static flushPending() {
+    if (pendingPayload) {
+      SaveSystem.save(pendingPayload);
+    }
+  }
+
+  static formatRelativeTime(ts) {
+    if (!ts) return '';
+    const diffSec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+    if (diffSec < 10) return 'just now';
+    if (diffSec < 60) return `${diffSec}s ago`;
+    const mins = Math.floor(diffSec / 60);
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  }
+
   static clear() {
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      pendingTimer = null;
+    }
+    pendingPayload = null;
     try {
       localStorage.removeItem(STORAGE_KEY);
       return true;

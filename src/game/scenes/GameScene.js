@@ -67,6 +67,8 @@ export class GameScene extends Phaser.Scene {
     this.shakeTrauma = 0;
     this.waterChannelG = null;
     this.waterChannelRestored = false;
+    this.waterAnimAccum = 0;
+    this.autoSaveAccum = 0;
     this.kolamSecretPlatforms = {};
     this.pausedForModal = false;
     this.modalOpen = false;
@@ -102,8 +104,10 @@ export class GameScene extends Phaser.Scene {
     this.buildEnemies();
     this.buildPortal();
 
-    // 6. Player Aru
+    // 6. Player Aru — resumes from exact last saved position when continuing!
+    const lastPos = gameState.state.lastPosition;
     const sp = this.spawnOverride
+      || (lastPos && lastPos.zone === this.zoneId ? lastPos : null)
       || (gameState.state.checkpoint?.zone === this.zoneId ? gameState.state.checkpoint : this.zone.spawn);
     this.player = new Player(this, sp.x, Math.min(sp.y, GROUND_Y - 50));
     this.physics.add.collider(this.player.bodyObj, this.platforms);
@@ -1133,8 +1137,21 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    // Update animated flowing water channel sheen
-    if (this.waterChannelRestored) this.drawWaterChannel();
+    // Update animated flowing water channel sheen at 30 Hz (saves GPU/CPU rebuilds!)
+    if (this.waterChannelRestored) {
+      this.waterAnimAccum += dt;
+      if (this.waterAnimAccum >= 0.033) {
+        this.waterAnimAccum = 0;
+        this.drawWaterChannel();
+      }
+    }
+
+    // Debounced browser-only position auto-save every 3.5s so players can stop anytime & resume!
+    this.autoSaveAccum += dt;
+    if (this.autoSaveAccum >= 3.5 && this.player.y < GROUND_Y + 20) {
+      this.autoSaveAccum = 0;
+      gameState.recordPosition(this.zoneId, this.player.x, this.player.y);
+    }
 
     gameState.state.playTimeSec += dt;
     gameState.regenEnergy(dt);

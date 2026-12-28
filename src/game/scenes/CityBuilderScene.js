@@ -124,6 +124,7 @@ export class CityBuilderScene extends Phaser.Scene {
       audio.playVictory();
       this.renderBuildingOnPlot(idx, existing.id, existing.level, true);
       Particles.floatingText(this, PLOT_XS[idx], GROUND_Y - 120, `UPGRADED LV.${existing.level}!`, '#ffe880', 17);
+      gameState.logHistory(`Upgraded ${meta?.name || 'Monument'} to Lv.${existing.level}`, '★');
       gameState.save();
       window.gameUI?.refreshCityUI();
       return;
@@ -145,6 +146,7 @@ export class CityBuilderScene extends Phaser.Scene {
     audio.playRestore();
     this.renderBuildingOnPlot(idx, meta.id, 1, true);
     Particles.floatingText(this, PLOT_XS[idx], GROUND_Y - 115, `+${meta.prosperity} PROSPERITY!`, '#8effba', 16);
+    gameState.logHistory(`Built ${meta.name} in Harvest City`, meta.icon);
 
     const builtCount = Object.keys(plots).length;
     if (builtCount >= 5) {

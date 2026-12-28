@@ -199,7 +199,9 @@ export class UIManager {
     if (saved && saved.started) {
       btn.classList.remove('hidden');
       const zName = ZONE_META[saved.currentZone]?.shortName || 'Paddy Fields';
-      meta.textContent = `${zName} · ◆ ${saved.crystals || 0}`;
+      const ago = SaveSystem.formatRelativeTime(saved.savedAt);
+      const restored = Math.min(100, Math.round(((Object.keys(saved.restoredIds || {}).length + Object.values(saved.solvedPuzzles || {}).filter(Boolean).length * 2) / 34) * 100));
+      meta.textContent = `${zName} · ◆ ${saved.crystals || 0} · ${restored}%${ago ? ` · ${ago}` : ''}`;
     } else {
       btn.classList.add('hidden');
     }
@@ -210,14 +212,18 @@ export class UIManager {
     const zMeta = ZONE_META[s.currentZone] || ZONE_META.golden_fields;
     if (this.$('hud-zone-name')) this.$('hud-zone-name').textContent = zMeta.shortName;
 
-    // Hearts
-    const heartsEl = this.$('hud-hearts');
-    if (heartsEl) {
-      let html = '';
-      for (let i = 0; i < s.maxHp; i++) {
-        html += `<span class="${i < s.hp ? 'heart-full' : 'heart-empty'}">♥</span>`;
+    // Hearts (diff-checked to avoid redundant DOM rebuilds during energy regen ticks!)
+    const heartsKey = `${s.hp}/${s.maxHp}`;
+    if (this._lastHeartsKey !== heartsKey) {
+      this._lastHeartsKey = heartsKey;
+      const heartsEl = this.$('hud-hearts');
+      if (heartsEl) {
+        let html = '';
+        for (let i = 0; i < s.maxHp; i++) {
+          html += `<span class="${i < s.hp ? 'heart-full' : 'heart-empty'}">♥</span>`;
+        }
+        heartsEl.innerHTML = html;
       }
-      heartsEl.innerHTML = html;
     }
 
     // Energy + delayed trailing ghost bar (from harvest-festival!)
@@ -571,6 +577,11 @@ export class UIManager {
     if (isPaused) {
       this.hideAllModals();
     } else {
+      const sc = window.activeGameScene;
+      if (sc?.player && sc.zoneId) {
+        gameState.recordPosition(sc.zoneId, sc.player.x, sc.player.y);
+      }
+      SaveSystem.flushPending();
       this.showOnlyOverlay('pause-modal');
     }
   }
@@ -612,13 +623,29 @@ export class UIManager {
         <span>${a.desc}</span>
       </div>`).join('')}</div>`;
 
+    const history = Array.isArray(s.playHistory) ? s.playHistory : [];
+    const histEl = this.$('inv-panel-history');
+    if (histEl) {
+      const note = `<p style="font-size:0.76rem;color:#5d3a1a;margin-bottom:10px;">Saved temporarily in this browser only (localStorage) so you can stop and resume right where you left off. Never uploaded anywhere.</p>`;
+      histEl.innerHTML = note + (history.length
+        ? `<div class="quest-list">${history.map((h) => `
+          <div class="quest-row done">
+            <div>
+              <strong>${h.icon || '✦'} ${h.message}</strong>
+              <small>${h.zone || ''}</small>
+            </div>
+            <span class="quest-badge">${SaveSystem.formatRelativeTime(h.at)}</span>
+          </div>`).join('')}</div>`
+        : `<p style="font-size:0.84rem;color:#5d3a1a;">Start exploring to record your journey log here!</p>`);
+    }
+
     this.switchInvTab(defaultTab);
     this.showOnlyOverlay('inventory-modal');
   }
 
   switchInvTab(tab) {
     document.querySelectorAll('.inv-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-    ['bag', 'quests', 'achievements'].forEach((k) => {
+    ['bag', 'quests', 'achievements', 'history'].forEach((k) => {
       this.$(`inv-panel-${k}`)?.classList.toggle('hidden', k !== tab);
     });
   }
@@ -836,8 +863,21 @@ export class UIManager {
       }
     };
     window.addEventListener('blur', clearTouch);
+    // Save exact position immediately when pausing, switching tabs, or closing browser tab!
+    const flushNow = () => {
+      const sc = window.activeGameScene;
+      if (sc?.player && sc.zoneId) {
+        gameState.recordPosition(sc.zoneId, sc.player.x, sc.player.y);
+      }
+      SaveSystem.flushPending();
+    };
+    window.addEventListener('beforeunload', flushNow);
+    window.addEventListener('pagehide', flushNow);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) clearTouch();
+      if (document.hidden) {
+        flushNow();
+        clearTouch();
+      }
     });
 
     // Blur HUD buttons after click so Spacebar always jumps cleanly
@@ -847,6 +887,11 @@ export class UIManager {
   }
 
   returnToMenu() {
+    const sc = window.activeGameScene;
+    if (sc?.player && sc.zoneId) {
+      gameState.recordPosition(sc.zoneId, sc.player.x, sc.player.y);
+    }
+    SaveSystem.flushPending();
     this.hideAllModals();
     this.$('city-ui')?.classList.add('hidden');
     this.game.scene.stop('GameScene');
